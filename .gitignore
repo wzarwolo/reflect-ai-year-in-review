@@ -1,0 +1,9 @@
+.DS_Store
+.claude/
+node_modules/
+# never commit personal exports
+conversations.json
+memories.json
+MyActivity.json
+*export*.zip
+!tests/fixture-chatgpt-export.zip

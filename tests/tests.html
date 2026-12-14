@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Reflect tests</title>
+  <style>
+    body { font: 14px/1.5 -apple-system, sans-serif; padding: 24px; }
+    .pass { color: #2f7d63; } .fail { color: #c0392b; font-weight: 600; }
+    #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div id="summary">Running…</div>
+  <ol id="out"></ol>
+  <script src="../js/parsers.js"></script>
+  <script src="../js/analyzer.js"></script>
+  <script src="../js/insights.js"></script>
+  <script src="../js/sample-data.js"></script>
+  <script>
+    const results = [];
+    function test(name, fn) {
+      try { fn(); results.push([name, true]); } catch (e) { results.push([name, false, e.message]); }
+    }
+    function eq(a, b, msg) { if (a !== b) throw new Error((msg || '') + ' expected ' + JSON.stringify(b) + ' got ' + JSON.stringify(a)); }
+    function ok(v, msg) { if (!v) throw new Error(msg || 'expected truthy'); }
+    const P = ReflectParsers, A = ReflectAnalyzer, I = ReflectInsights;
+
+    test('parses a ChatGPT conversations.json', () => {
+      const data = [{ title: 'Resume help', create_time: 1767225600, mapping: {
+        a: { message: { author: { role: 'system' }, content: { parts: [''] } } },
+        b: { message: { author: { role: 'user' }, content: { content_type: 'text', parts: ['help with my resume'] }, create_time: 1767225600 } },
+        c: { message: { author: { role: 'assistant' }, content: { content_type: 'text', parts: ['Sure!'] }, create_time: 1767225660 } },
+        d: { message: null } } }];
+      const r = P.parseFileText('conversations.json', JSON.stringify(data));
+      eq(r.kind, 'ChatGPT conversations');
+      eq(r.conversations[0].messages.length, 2);
+      eq(r.conversations[0].messages[0].role, 'user');
+    });
+
+    test('parses a Claude conversations.json (text and content blocks)', () => {
+      const data = [{ uuid: 'x', name: 'Run plan', created_at: '2026-03-01T10:00:00Z', chat_messages: [
+        { sender: 'human', text: '', content: [{ type: 'text', text: 'give me a 5k plan' }], created_at: '2026-03-01T10:00:00Z' },
+        { sender: 'assistant', text: 'Here you go', created_at: '2026-03-01T10:00:20Z' }] }];
+      const r = P.parseFileText('conversations.json', JSON.stringify(data));
+      eq(r.kind, 'Claude conversations');
+      eq(r.conversations[0].messages[0].text, 'give me a 5k plan');
+      eq(r.conversations[0].source, 'Claude');
+    });
+
+    test('parses Gemini Takeout activity and groups by day', () => {
+      const data = [
+        { header: 'Gemini Apps', title: 'Prompted plan a trip to Lisbon', time: '2026-05-02T12:00:00Z' },
+        { header: 'Gemini Apps', title: 'Prompted cheap flights', time: '2026-05-02T13:00:00Z' },
+        { header: 'Gemini Apps', title: 'Prompted budget tips', time: '2026-05-04T13:00:00Z' }];
+      const r = P.parseFileText('MyActivity.json', JSON.stringify(data));
+      eq(r.conversations.length, 2);
+      eq(r.conversations[0].messages[0].text, 'plan a trip to Lisbon');
+    });
+
+    test('parses a plain-text memory list', () => {
+      const r = P.parseFileText('memory.txt', '- Is a CS student\n- Is training for a 5K\n- Loves travel and photography');
+      eq(r.kind, 'memory');
+      eq(r.memories.length, 3);
+      eq(r.memories[0].text, 'Is a CS student');
+    });
+
+    test('parses a Claude memories.json object', () => {
+      const r = P.parseFileText('memories.json', JSON.stringify([{ conversations_memory: 'User leads a student club. User is learning React.', account_uuid: 'abc' }]));
+      eq(r.kind, 'memory');
+      ok(r.memories.length >= 2, 'expected two memory sentences');
+    });
+
+    test('ignores invalid JSON without throwing', () => {
+      const r = P.parseFileText('conversations.json', '{not json');
+      ok(Array.isArray(r.conversations));
+    });
+
+    const demo = ReflectSample.demoDataset();
+    const analysis = A.analyze(demo, { period: 'all' });
+    const report = I.buildReport(analysis);
+
+    test('demo data runs through both real parsers', () => {
+      ok(demo.conversations.some((c) => c.source === 'ChatGPT'));
+      ok(demo.conversations.some((c) => c.source === 'Claude'));
+      ok(demo.memories.length >= 5);
+    });
+
+    test('analyzer covers 12 months and sums topic shares to ~100%', () => {
+      eq(analysis.months.length, 12);
+      const s = analysis.topics.reduce((x, t) => x + t.share, 0);
+      ok(Math.abs(s - 1) < 0.01, 'share sum ' + s);
+    });
+
+    test('only user words drive topics (assistant replies ignored)', () => {
+      const ds = { conversations: [{ title: 'x', source: 't', messages: [
+        { role: 'user', text: 'my workout plan for the gym', time: new Date(2026, 0, 2) },
+        { role: 'assistant', text: 'resume interview career job salary linkedin recruiter', time: new Date(2026, 0, 2) }] }], memories: [] };
+      const a = A.analyze(ds, { period: 'all' });
+      eq(a.topics[0].id, 'health');
+      ok(!a.topics.some((t) => t.id === 'career'));
+    });
+
+    test('short keywords do not match inside other words', () => {
+      const ds = { conversations: [{ title: 'start', source: 't', messages: [{ role: 'user', text: 'how do I start', time: new Date(2026, 0, 2) }] }], memories: [] };
+      const a = A.analyze(ds, { period: 'all' });
+      ok(!a.topics.some((t) => t.id === 'creativity'), '"start" should not count as "art"');
+    });
+
+    test('period filter limits to one calendar year', () => {
+      const ds = { conversations: [
+        { title: 'a', source: 't', messages: [{ role: 'user', text: 'budget help', time: new Date(2025, 5, 1) }] },
+        { title: 'b', source: 't', messages: [{ role: 'user', text: 'budget help', time: new Date(2026, 5, 1) }] }], memories: [] };
+      eq(A.analyze(ds, { period: '2026' }).totals.conversations, 1);
+      eq(A.analyze(ds, { period: 'all' }).totals.conversations, 2);
+    });
+
+    test('demo story: leadership rises, worry falls', () => {
+      ok(report.growth.shifts.rising.some((s) => s.topic.id === 'leadership'), 'leadership should rise');
+      ok(report.growth.cards.some((c) => c.title === 'You got steadier'), 'worry should fall');
+    });
+
+    test('report has every section filled', () => {
+      ok(report.patterns.length >= 4, 'patterns ' + report.patterns.length);
+      ok(report.becoming.name.startsWith('The '));
+      eq(report.wins.length, 6);
+      eq(report.focus.length, 3);
+      eq(report.steps.length, 3);
+      report.focus.forEach((f) => eq(f.quarters.length, 4));
+    });
+
+    test('tiny dataset still produces a complete, non-crashing report', () => {
+      const ds = { conversations: [{ title: 'hi', source: 't', messages: [{ role: 'user', text: 'hello', time: new Date(2026, 0, 1) }] }], memories: [] };
+      const r = I.buildReport(A.analyze(ds, { period: 'all' }));
+      ok(r.growth.cards.length >= 1);
+      eq(r.focus.length, 3);
+    });
+
+    test('copy avoids em dashes', () => {
+      const text = JSON.stringify(report);
+      ok(!text.includes('—'), 'found an em dash in generated copy');
+    });
+
+    (async () => {
+      // Async: a real deflate-compressed .zip export goes through the built-in zip reader.
+      try {
+        const buf = await (await fetch('fixture-chatgpt-export.zip')).arrayBuffer();
+        const file = new File([buf], 'chatgpt-export.zip');
+        const ds = await P.parseFiles([file]);
+        eq(ds.conversations.length, 1);
+        eq(ds.conversations[0].messages[0].text, 'help me budget my paycheck and save money');
+        ok(!ds.report.some((r) => r.kind === 'error'), 'zip reported an error');
+        results.push(['reads a .zip export with the built-in unzipper', true]);
+      } catch (e) {
+        results.push(['reads a .zip export with the built-in unzipper', false, e.message]);
+      }
+      show();
+    })();
+
+    function show() {
+    const out = document.getElementById('out');
+    results.forEach(([n, pass, err]) => {
+      const li = document.createElement('li');
+      li.className = pass ? 'pass' : 'fail';
+      li.textContent = (pass ? '✓ ' : '✗ ') + n + (err ? ' — ' + err : '');
+      out.appendChild(li);
+    });
+    const failed = results.filter((r) => !r[1]).length;
+    document.getElementById('summary').textContent = failed ? failed + ' failed / ' + results.length : 'All ' + results.length + ' tests passed';
+    document.getElementById('summary').className = failed ? 'fail' : 'pass';
+    window.__testResults = { total: results.length, failed, results };
+    }
+  </script>
+</body>
+</html>
