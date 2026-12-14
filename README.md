@@ -4,7 +4,9 @@
 
 Everything runs in your browser. Your files are never uploaded, and there's no server, account, or tracking.
 
-> Try it in 10 seconds: open `index.html` and click **Try a demo year**. It generates a realistic, fictional year of conversations for a student who starts out stressed about school and ends the year leading a club and building projects.
+**▶ Live demo: [wzarwolo.github.io/reflect-ai-year-in-review](https://wzarwolo.github.io/reflect-ai-year-in-review/)**
+
+> Try it in 10 seconds: open the live demo and click **Try a demo year**. It generates a realistic, fictional year of conversations for a student who starts out stressed about school and ends the year leading a club and building projects.
 
 ---
 
