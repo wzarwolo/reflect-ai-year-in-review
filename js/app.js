@@ -164,10 +164,13 @@
       </div>
 
       <div class="opening reveal">
+        <span class="hello">hi, you</span>
         <span class="eyebrow">${state.isDemo ? 'Demo · ' : ''}${esc(range)} · ${esc(sources)}</span>
-        <h1>A year of questions, and what they say about you.</h1>
+        <h1>A year of questions, and what they say <em>about you</em>.</h1>
         <p>Each message you sent was something you were working through. Here's what those messages show, and where they're pointing you next.</p>
       </div>
+
+      <nav class="highlights reveal no-print" aria-label="Jump to a section">${HIGHLIGHTS.map(highlight).join('')}</nav>
 
       <div class="stats reveal">
         ${stat(fmtNum(a.totals.conversations), 'conversations')}
@@ -212,15 +215,18 @@
             <div class="shift-list">${shiftRows(R.growth.shifts)}</div>
           </div>
         </div>
-        <h3 style="font-size:22px;margin:32px 0 12px">Your year in chapters</h3>
+        <h3 class="chapters-title">Your year in <em>chapters</em></h3>
+        <p class="chapters-sub">One snapshot per month: the conversation you spent the most time on.</p>
         <div class="timeline">${R.growth.chapters.map(chapterCard).join('')}</div>`)}
 
       <section class="block reveal" id="becoming">
         <div class="becoming">
           <span class="eyebrow">Who you're becoming</span>
+          <span class="script-note">your era, loading…</span>
           <h2>${esc(R.becoming.name)}</h2>
           <div class="narr">${R.becoming.narrative.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
           <div class="traits">${R.becoming.traits.map((t) => `<div class="trait"><b>${esc(t.name)}</b><span>${esc(t.why)}</span></div>`).join('')}</div>
+          <div class="signature">proud of you <span class="heart">&lt;3</span></div>
         </div>
       </section>
 
@@ -238,7 +244,7 @@
         <div class="letter"><textarea id="letter" aria-label="Letter to your future self" placeholder="Dear future me, this year I learned…"></textarea></div>`)}
 
       <div class="closing reveal">
-        <h2>You've done more growing than you realize.</h2>
+        <h2>You've done more growing than <em>you realize</em>.</h2>
         <p>The questions you asked this year are a record of someone figuring things out. Keep asking. You're headed somewhere good.</p>
         <button class="btn btn-primary no-print" id="printBtn">Save as PDF</button>
       </div>
@@ -276,7 +282,7 @@
 
   function insightCard(p) {
     return `<article class="insight">
-      <div class="insight-top"><div class="ico">${icon(p.icon)}</div><div class="metric"><b>${esc(p.stat)}</b><span>${esc(p.statLabel)}</span></div></div>
+      <div class="insight-top"><div class="ico"><span>${icon(p.icon)}</span></div><div class="metric"><b>${esc(p.stat)}</b><span>${esc(p.statLabel)}</span></div></div>
       <h3>${esc(p.title)}</h3><p>${esc(p.body)}</p></article>`;
   }
 
@@ -294,10 +300,35 @@
     return rows.join('') || '<p class="status">Your focus stayed remarkably steady all year.</p>';
   }
 
+  const TONES = {
+    career: ['#3d6db5', '#2b4f86'], school: ['#2a9278', '#3d6db5'], tech: ['#3d6db5', '#2a9278'],
+    health: ['#2a9278', '#e3a72a'], mind: ['#9fb6e0', '#3d6db5'], relationships: ['#e9a3a0', '#d4622a'],
+    money: ['#2a9278', '#2b5f4c'], creativity: ['#e9a3a0', '#b3322b'], travel: ['#e3a72a', '#3d6db5'],
+    style: ['#b3322b', '#e9a3a0'], food: ['#e3a72a', '#b3322b'], home: ['#c8a27a', '#8a5a3c'],
+    leadership: ['#e3a72a', '#d4622a'], purpose: ['#d4622a', '#7a3214'], other: ['#c8a27a', '#d4622a'],
+  };
+
   function chapterCard(c) {
     const t = A.TOPIC_BY_ID[c.topic] || A.TOPIC_BY_ID.other;
-    return `<div class="chapter"><div class="m">${esc(c.month)} ${esc(c.year)}</div><div class="t">${esc(c.title)}</div><div class="tp">Mostly ${esc(t.label.toLowerCase())} · ${fmtHours(c.minutes)}</div></div>`;
+    const [c1, c2] = TONES[c.topic] || TONES.other;
+    return `<figure class="polaroid" style="--c1:${c1};--c2:${c2};margin:0">
+      <span class="pin" aria-hidden="true"></span>
+      <div class="photo"><span class="y">${esc(c.year)}</span><span class="m">${esc(I.monthName(c.key))}</span></div>
+      <figcaption><div class="cap">${esc(c.title)}</div><div class="tp">mostly ${esc(t.label.toLowerCase())} · ${fmtHours(c.minutes)}</div></figcaption>
+    </figure>`;
   }
+
+  const HIGHLIGHTS = [
+    { id: 'where', label: 'Mind', icon: 'thread', bg: 'var(--gold-soft)', ink: 'var(--accent-ink)' },
+    { id: 'rhythm', label: 'Rhythm', icon: 'calendar', bg: 'var(--denim-soft)', ink: 'var(--denim)' },
+    { id: 'noticed', label: 'Noticed', icon: 'mirror', bg: 'var(--sage-soft)', ink: 'var(--sage)' },
+    { id: 'growth', label: 'Glow up', icon: 'sun', bg: 'var(--gold-soft)', ink: 'var(--accent-ink)' },
+    { id: 'becoming', label: 'Muse', icon: 'sparkle', bg: 'var(--accent-soft)', ink: 'var(--cherry)' },
+    { id: 'wins', label: 'Quick wins', icon: 'heart', bg: 'var(--sage-soft)', ink: 'var(--sage)' },
+    { id: 'focus', label: 'Next year', icon: 'compass', bg: 'var(--denim-soft)', ink: 'var(--denim)' },
+    { id: 'steps', label: 'Steps', icon: 'flame', bg: 'var(--gold-soft)', ink: 'var(--accent-ink)' },
+  ];
+  const highlight = (h) => `<a class="hl" href="#${h.id}"><span class="ring" style="--hl-bg:${h.bg};--hl-ink:${h.ink}"><span>${icon(h.icon)}</span></span>${esc(h.label)}</a>`;
 
   function winCard(w) {
     return `<article class="win"><span class="time">${esc(w.time)}</span><h3>${esc(w.title)}</h3><div class="why">${esc(w.why)}</div><p>${esc(w.how)}</p></article>`;

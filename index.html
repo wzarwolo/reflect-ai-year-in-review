@@ -10,7 +10,7 @@
 <body>
   <div class="wrap">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Reflect</div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Reflect <span class="heart brand-heart" aria-hidden="true">&lt;3</span></div>
       <span class="privacy-pill" title="Your files are read by this page only. No server, no tracking, no uploads.">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         Runs entirely in your browser
@@ -21,11 +21,13 @@
   <main>
     <section class="upload-section wrap" id="upload">
       <div class="hero">
+        <span class="hello">welcome to your wrld</span>
         <h1>See your year through the questions you <em>asked</em>.</h1>
         <p class="lede">Drop in your data export from ChatGPT, Claude, or Gemini. Reflect shows you what you spent the most time thinking about, what your conversations reveal about you, how you grew, and who you're becoming.</p>
       </div>
 
       <div class="upload-card">
+        <span class="tape tl" aria-hidden="true"></span><span class="tape tr" aria-hidden="true"></span>
         <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose export files to analyze">
           <strong>Drop your export files here</strong>
           <span>.zip exports, conversations.json, memories.json, MyActivity.json, or .txt memory lists. Add several at once.</span>
@@ -66,6 +68,7 @@
   </main>
 
   <footer class="wrap">
+    <span class="made">made with <span class="heart">&lt;3</span> in Charlotte, NC</span>
     Reflect reads your files locally and never sends them anywhere. The insights are estimates based on patterns in your language, meant to prompt reflection, not to diagnose anything.
   </footer>
 
