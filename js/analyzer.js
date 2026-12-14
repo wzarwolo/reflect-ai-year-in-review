@@ -54,6 +54,12 @@
     selfcare: ['rest', 'sleep', 'break', 'boundaries', 'self-care', 'walk', 'meditat', 'journal', 'therapy'],
   };
 
+  // Words too common to say anything about you; used by "words you kept coming back to".
+  const STOPWORDS = new Set(('about above after again against also always another anything around because been before being below between both cannot could does doing down during each even every from further have having here hers herself himself into itself just know like make more most much need never only other ours ourselves over really same should some something such than that that\'s their theirs them themselves then there these they thing things this those through under until very want what when where which while will with would your yours yourself yourselves please thanks thank help write rewrite give tell said says still made using used doesn\'t don\'t didn\'t can\'t won\'t isn\'t i\'m i\'ve it\'s you\'re let\'s okay yeah sure maybe today time good better best great kind sort lot lots little able going goes went come comes take takes look looks feel feels think thinks also another first second last next new way ways part example text message messages answer question questions version draft words word sentence paragraph format list point points following based include including make sure keep keeps right well into onto upon explain explains sound sounds describe summarize create generate work working mean means respond response reply email emails concise thoughts respond return sent took string').split(' '));
+  function topWords(text) {
+    return (String(text).toLowerCase().match(/[a-z][a-z'’\-]{3,}/g) || []).map((w) => w.replace(/['’]s$/, '')).filter((w) => w.length > 3).filter((w) => !STOPWORDS.has(w) && !/^(http|www)/.test(w));
+  }
+
   function tokenize(text) {
     return String(text).toLowerCase().match(/[a-z0-9'’\-]+/g) || [];
   }
@@ -164,6 +170,9 @@
     let questions = 0;
     let totalMinutes = 0;
     const sources = {};
+    const exclude = new Set(opts.exclude || []);
+    let excluded = 0;
+    const wordMonths = {}; // month -> { word: conversations that used it }
 
     function bucket(id) {
       return (topicTotals[id] = topicTotals[id] || { minutes: 0, messages: 0, words: 0, convs: 0, titles: [] });
@@ -191,6 +200,12 @@
         });
         const t2 = Object.values(mix).reduce((a, b) => a + b, 0);
         Object.keys(mix).forEach((k) => (mix[k] /= t2));
+      }
+      // Boundaries: the person chose to leave this topic out, so skip conversations it dominates.
+      const dominant = Object.entries(mix).sort((x, y) => y[1] - x[1])[0][0];
+      if (exclude.has(dominant)) {
+        excluded++;
+        return;
       }
 
       // Estimated active minutes: typing your words (~35 wpm) + reading the reply (~230 wpm).
@@ -221,6 +236,12 @@
         }
       });
       if (mk) monthly[mk]._titles.push({ title: conv.title, minutes: convMinutes, mix });
+      if (mk) {
+        const seen = new Set();
+        userMsgs.forEach((m) => topWords(m.text).forEach((w) => seen.add(w)));
+        const wm = (wordMonths[mk] = wordMonths[mk] || {});
+        seen.forEach((w) => (wm[w] = (wm[w] || 0) + 1));
+      }
 
       const convSig = Object.fromEntries(Object.keys(SIGNALS).map((k) => [k, 0]));
       userMsgs.forEach((m) => {
@@ -261,6 +282,7 @@
 
     const months = Object.keys(monthly).sort();
     const memory = analyzeMemory(dataset.memories || [], score);
+    const words = recurringWords(months, wordMonths);
 
     return {
       period: periodId,
@@ -272,7 +294,9 @@
         activeDays: activeDays.size,
         questions,
         sources,
+        excluded,
       },
+      words,
       topics,
       months,
       monthly,
@@ -281,6 +305,36 @@
       signals: sig,
       conversations: convSummaries.sort((a, b) => (a.time || 0) - (b.time || 0)),
       memory,
+    };
+  }
+
+  /**
+   * Words you kept coming back to: counted once per conversation, so one long chat can't dominate.
+   * Also splits the period in half to find words that grew or faded.
+   */
+  function recurringWords(months, wordMonths) {
+    const sum = (keys) => {
+      const out = {};
+      keys.forEach((k) => Object.entries(wordMonths[k] || {}).forEach(([w, n]) => (out[w] = (out[w] || 0) + n)));
+      return out;
+    };
+    const all = sum(months);
+    const top = Object.entries(all)
+      .filter(([, n]) => n >= 3)
+      .sort((x, y) => y[1] - x[1])
+      .slice(0, 14)
+      .map(([w, n]) => ({ w, n }));
+    if (months.length < 2) return { top, rising: [], fading: [] };
+    const mid = Math.floor(months.length / 2);
+    const early = sum(months.slice(0, mid));
+    const late = sum(months.slice(mid));
+    const shifts = Object.keys(all)
+      .filter((w) => all[w] >= 4)
+      .map((w) => ({ w, early: early[w] || 0, late: late[w] || 0 }));
+    return {
+      top,
+      rising: shifts.filter((x) => x.late >= 3 && x.late >= 2 * Math.max(1, x.early)).sort((x, y) => y.late - y.early - (x.late - x.early)).slice(0, 8),
+      fading: shifts.filter((x) => x.early >= 3 && x.early >= 2 * Math.max(1, x.late)).sort((x, y) => y.early - y.late - (x.early - x.late)).slice(0, 6),
     };
   }
 

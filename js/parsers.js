@@ -208,11 +208,10 @@
       } else if (isGenericChats(data)) {
         result.conversations = parseGenericChats(data);
         result.kind = 'chat history';
-      } else if (/user|users|projects/.test(lower)) {
-        result.kind = 'skipped';
       } else {
-        result.memories = parseMemory(data, guessSourceFromName(lower));
-        result.kind = result.memories.length ? 'memory' : 'unknown';
+        // Other export files (ads.json, user_settings.json, export_manifest.json, summaries...)
+        // are not chat history or memories, so they're skipped rather than misread as memories.
+        result.kind = 'skipped';
       }
     } else if (/\.(txt|md|markdown)$/.test(lower) || text.trim()) {
       // Plain text: treat as a pasted memory list ("Manage memories" in ChatGPT, Claude memory, etc.)

@@ -128,6 +128,35 @@
       report.focus.forEach((f) => eq(f.quarters.length, 4));
     });
 
+    test('every pattern shows its evidence and a question to sit with', () => {
+      report.patterns.forEach((p) => {
+        ok(p.evidence && /\d/.test(p.evidence), 'evidence for ' + p.title);
+        ok(p.question && p.guess, 'question and guess for ' + p.title);
+      });
+      eq(report.prompts.length, 3);
+      ok(report.steps[0].items.some((s) => /someone you trust/.test(s)), 'a people step this week');
+    });
+
+    test('leaving a topic out removes its conversations', () => {
+      const ds = ReflectSample.demoDataset();
+      const all = A.analyze(ds, { period: 'all' });
+      const without = A.analyze(ds, { period: 'all', exclude: ['relationships'] });
+      ok(without.totals.excluded > 0, 'some excluded');
+      eq(without.totals.conversations, all.totals.conversations - without.totals.excluded);
+      const rel = (x) => (x.topics.find((t) => t.id === 'relationships') || { share: 0 }).share;
+      ok(rel(without) < rel(all) / 2, 'relationships share drops');
+    });
+
+    test('recurring words skip filler and count once per conversation', () => {
+      const t = new Date(2026, 0, 5);
+      const conv = (txt) => ({ title: 'x', source: 't', messages: [{ role: 'user', text: txt, time: t }] });
+      const ds = { conversations: [conv('marathon training marathon marathon please help'), conv('marathon pace'), conv("marathon's route")], memories: [] };
+      const w = A.analyze(ds, { period: 'all' }).words;
+      const m = w.top.find((x) => x.w === 'marathon');
+      ok(m && m.n === 3, 'marathon counted per conversation: ' + JSON.stringify(w.top));
+      ok(!w.top.some((x) => x.w === 'please' || x.w === 'help'), 'no filler');
+    });
+
     test('tiny dataset still produces a complete, non-crashing report', () => {
       const ds = { conversations: [{ title: 'hi', source: 't', messages: [{ role: 'user', text: 'hello', time: new Date(2026, 0, 1) }] }], memories: [] };
       const r = I.buildReport(A.analyze(ds, { period: 'all' }));

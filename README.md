@@ -16,16 +16,31 @@ People tell AI assistants things they don't say anywhere else: the 1 AM worries,
 
 Reflect is a human-centered analytics project. The goal is to take raw behavioral data and give it back to the person in a form that is **useful, kind, and actionable**. People should come away feeling reflective and hopeful, not judged.
 
+## Grounded in user research
+
+Reflect builds on **EchoJournal**, an HCI research project I co-authored at UNC Charlotte on AI-assisted emotional reflection. We surveyed 68 people about how they reflect and what they want (and fear) from AI. In a follow-up evaluation, 92.9% of 42 participants preferred our user-centered redesign to existing journaling apps. These findings shaped Reflect's design:
+
+| What participants told us | What Reflect does about it |
+|---|---|
+| **71%** named privacy as their top concern with AI reflection tools | Everything runs in the browser. A "what I read / never did" panel opens every report. |
+| **54%** worried AI would misinterpret them | Every insight has a **Why this?** with the exact count behind it, and a **Not quite** button. You are the authority on your own life. |
+| **72%** rated "AI clearly states its limits" 4 or 5 out of 5 | A plain "not a therapist" line, and hedged language for anything interpretive. |
+| **72%** wanted to be nudged toward real-world support | When worry is high or rising, a gentle note points to friends, mentors, or counselors (and 988). Next steps include sharing one insight with someone you trust. |
+| **49%** preferred AI feedback that is optional and user-triggered | **Guess before I look**: each pattern asks for your guess first, and you choose when to reveal it. You can turn this off. |
+| Open writing was preferred **45 to 2** over mood sliders | The report ends with three open prompts (a moment, a feeling, a next step) that drop into your letter to future you. |
+| **68%** wanted it to "identify patterns over time" | **Then vs. now**: the conversations and words that defined each half of your year. |
+| Participants wanted control over what is tracked | **Leave a topic out**: pick any life area to exclude, and every number recalculates. |
+
 ## What you get
 
 | Section | What it shows |
 |---|---|
 | **Where your mind went** | Your topics ranked by estimated active time across 14 life areas (career, school, tech, health, relationships, money, leadership, purpose, and more). Click a topic to see the conversations behind it. |
 | **Your year, month by month** | A stacked monthly chart of your top themes, so you can see your attention shift. |
-| **What your AI picked up on** | Patterns you may not know about yourself: night owl vs. early bird, how often you seek reassurance, perfectionism, how much of your thinking is for other people, the topic you keep returning to, the topic you write the most about, and how your AI's *memory* of you compares with how you actually spend your time. |
+| **What your AI picked up on** | Guess-first cards, each with its evidence, a question to sit with, and a "does this fit you?" check. Also the words you kept coming back to. Patterns you may not know about yourself: night owl vs. early bird, how often you seek reassurance, perfectionism, how much of your thinking is for other people, the topic you keep returning to, the topic you write the most about, and how your AI's *memory* of you compares with how you actually spend your time. |
 | **How you've grown** | First half vs. second half of the year: less worry, more action language, less self-doubt, deeper questions, and rising and fading topics. Also a "year in chapters" timeline. |
 | **Who you're becoming** | An identity built from your fastest-growing themes (e.g. *The Inventive Leader*), with a short narrative and traits. |
-| **Quick wins** | Six small quality-of-life changes picked from your own patterns, each taking a few minutes. |
+| **Quick wins** | Six small quality-of-life changes picked from your own patterns, framed as one-week experiments you can opt into. |
 | **Next year** | Three focus areas (build on, rebalance, stretch), each with a plan for every quarter. |
 | **Next steps** | A this week / this month / 90-day checklist that saves progress in your browser, a letter to your future self, and **Save as PDF**. |
 
@@ -74,7 +89,7 @@ Then open <http://localhost:8000>. You can also double-click `index.html`.
 
 ## Tests
 
-Open <http://localhost:8000/tests/tests.html> while the server is running. There are 16 browser tests covering every parser (including a real deflate-compressed `.zip`), topic scoring edge cases (e.g. "start" must not count as "art"), period filtering, the demo story arc, and report completeness for very small datasets.
+Open <http://localhost:8000/tests/tests.html> while the server is running. There are 19 browser tests covering every parser (including a real deflate-compressed `.zip`), topic scoring edge cases (e.g. "start" must not count as "art"), period filtering, topic exclusion, recurring-word counting, evidence on every insight, the demo story arc, and report completeness for very small datasets.
 
 ## Project structure
 
@@ -87,7 +102,12 @@ js/insights.js        Patterns, growth, identity, quick wins, focus areas, next 
 js/sample-data.js     Seeded generator for the fictional demo year
 js/app.js             Rendering, SVG charts, tooltips, checklist, letter
 tests/tests.html      In-browser test suite
+skill/                Agent skill version: SKILL.md + local Python analyzer and HTML renderer
 ```
+
+## Agent skill
+
+`skill/reflect-year-in-review/` packages Reflect as a skill for AI agents. A stdlib-only Python script turns exports into aggregate metrics (never message text), the agent writes the reflection under the same research-based rules (evidence, limits, user control, reflect-first), and a second script renders a self-contained HTML report.
 
 ## Roadmap
 

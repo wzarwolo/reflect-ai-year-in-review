@@ -7,3 +7,5 @@ memories.json
 MyActivity.json
 *export*.zip
 !tests/fixture-chatgpt-export.zip
+_preview/
+dist/

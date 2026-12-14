@@ -14,7 +14,7 @@
   const fmtNum = (n) => Math.round(n).toLocaleString();
   const pct = (x) => Math.round(x * 100) + '%';
 
-  const state = { files: [], dataset: null, period: 'last12' };
+  const state = { files: [], dataset: null, period: 'last12', exclude: [], guessFirst: true };
 
   // ---------------- Upload ----------------
   const dropzone = $('#dropzone');
@@ -145,7 +145,7 @@
 
   // ---------------- Render ----------------
   function render() {
-    const analysis = A.analyze(state.dataset, { period: state.period });
+    const analysis = A.analyze(state.dataset, { period: state.period, exclude: state.exclude });
     const R = I.buildReport(analysis);
     const a = analysis;
     const periods = A.availablePeriods(state.dataset.conversations);
@@ -162,6 +162,7 @@
           <select id="periodSel">${periods.map((p) => `<option value="${p.id}" ${p.id === state.period ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
         </label>
       </div>
+
 
       <div class="opening reveal">
         <span class="hello">hi, you</span>
@@ -180,6 +181,23 @@
         ${stat(fmtNum(a.totals.activeDays), 'days you showed up')}
       </div>
 
+      <div class="trust reveal">
+        <div class="trust-row">
+          <span class="trust-item"><b>Read</b> your ${fmtNum(a.totals.userMessages)} messages and their timestamps, in this browser only</span>
+          <span class="trust-item"><b>Never</b> uploaded, stored on a server, or shared</span>
+          <span class="trust-item"><b>Not</b> a therapist. These are patterns to reflect on, not diagnoses. You know you best.</span>
+        </div>
+        <div class="trust-controls no-print">
+          <label class="switch"><input type="checkbox" id="guessToggle" ${state.guessFirst ? 'checked' : ''} /><span>Guess before I look</span></label>
+          <details class="boundaries">
+            <summary>Leave a topic out${state.exclude.length ? ` (${state.exclude.length})` : ''}</summary>
+            <p>Some things are yours alone. Pick any topic to leave it out of this reflection. Nothing is deleted from your files.</p>
+            <div class="chips">${A.TOPICS.filter((t) => t.id !== 'other').map((t) => `<label class="chip"><input type="checkbox" data-exclude="${t.id}" ${state.exclude.includes(t.id) ? 'checked' : ''}/><span>${esc(t.label)}</span></label>`).join('')}</div>
+            ${a.totals.excluded ? `<p class="status">${a.totals.excluded} conversations left out.</p>` : ''}
+          </details>
+        </div>
+      </div>
+
       ${block('where', 'Where your mind went', `You spent the most time on <strong>${esc(top.label.toLowerCase())}</strong>.`, 'Ranked by estimated active time: how long it takes to write your messages and read the replies. Click a topic to see the conversations behind it.', `
         <div class="panel">
           <div class="topic-chart" id="topicChart"></div>
@@ -196,6 +214,7 @@
 
       ${block('noticed', 'What your AI picked up on', 'Things you may not have noticed about yourself.', 'Patterns in when you reach out, how you phrase things, and what you keep coming back to.', `
         <div class="grid-3">${R.patterns.map(insightCard).join('')}</div>
+        ${wordsPanel(a.words)}
         <div class="panel" style="margin-top:16px">
           <div class="chart-tools"><strong>Your thinking clock</strong><span class="status">messages by hour of day</span></div>
           <div id="hourChart"></div>
@@ -215,9 +234,11 @@
             <div class="shift-list">${shiftRows(R.growth.shifts)}</div>
           </div>
         </div>
+        ${thenNowPanel(R.growth.thenNow)}
         <h3 class="chapters-title">Your year in <em>chapters</em></h3>
         <p class="chapters-sub">One snapshot per month: the conversation you spent the most time on.</p>
         <div class="timeline">${R.growth.chapters.map(chapterCard).join('')}</div>`)}
+      ${R.support ? `<aside class="support support-wrap reveal" role="note"><span class="heart">&lt;3</span><p>${esc(R.support)}</p></aside>` : ''}
 
       <section class="block reveal" id="becoming">
         <div class="becoming">
@@ -230,7 +251,7 @@
         </div>
       </section>
 
-      ${block('wins', 'Quick wins for a better daily life', 'Small changes that could make a real difference.', 'Picked from your own patterns. Each one takes a few minutes, not a whole new routine.', `
+      ${block('wins', 'Quick wins for a better daily life', 'Small changes that could make a real difference.', 'Picked from your own patterns. Treat each one as a one-week experiment, not a rule. Tap the ones you want to try.', `
         <div class="grid-3">${R.wins.map(winCard).join('')}</div>`)}
 
       ${block('focus', 'What to work on next year', 'Three areas, each with a plan for every quarter.', 'One to build on, one to rebalance, and one stretch goal.', `
@@ -240,7 +261,8 @@
         <div class="progress" aria-hidden="true"><i id="stepProgress"></i></div>
         <div class="steps">${R.steps.map(stepCol).join('')}</div>`)}
 
-      ${block('letter', 'A note to next year\'s you', 'What do you want to remember?', 'Write a few lines to the person you\'ll be next December. It stays in this browser.', `
+      ${block('letter', 'A note to next year\'s you', 'What do you want to remember?', 'Write a few lines to the person you\'ll be next December, or start from a prompt. It stays in this browser.', `
+        <div class="prompts no-print">${R.prompts.map((p) => `<button class="prompt" data-prompt="${esc(p.q)}"><b>${esc(p.kind)}</b>${esc(p.q)}</button>`).join('')}</div>
         <div class="letter"><textarea id="letter" aria-label="Letter to your future self" placeholder="Dear future me, this year I learned…"></textarea></div>`)}
 
       <div class="closing reveal">
@@ -256,6 +278,7 @@
     renderMood(a);
     wireSteps();
     wireLetter();
+    wireReflect();
     wireTables();
     $('#periodSel').addEventListener('change', (e) => {
       state.period = e.target.value;
@@ -281,16 +304,58 @@
   }
 
   function insightCard(p) {
-    return `<article class="insight">
-      <div class="insight-top"><div class="ico"><span>${icon(p.icon)}</span></div><div class="metric"><b>${esc(p.stat)}</b><span>${esc(p.statLabel)}</span></div></div>
-      <h3>${esc(p.title)}</h3><p>${esc(p.body)}</p></article>`;
+    const guess = state.guessFirst && p.guess;
+    return `<article class="insight ${guess ? 'is-hidden' : ''}" data-insight="${esc(p.id)}">
+      ${guess ? `<div class="guess"><span class="script-note">guess first</span><p>${esc(p.guess)}</p><button class="btn btn-ghost reveal-btn">Reveal what I noticed</button></div>` : ''}
+      <div class="insight-body">
+        <div class="insight-top"><div class="ico"><span>${icon(p.icon)}</span></div><div class="metric"><b>${esc(p.stat)}</b><span>${esc(p.statLabel)}</span></div></div>
+        <h3>${esc(p.title)}</h3><p>${esc(p.body)}</p>
+        ${p.question ? `<p class="sit-with"><span>sit with this</span>${esc(p.question)}</p>` : ''}
+        ${feedbackRow(p.id, p.evidence)}
+      </div></article>`;
+  }
+
+  // "Why this?" shows the counts behind an insight; "Not quite" lets you overrule it.
+  // EchoJournal survey: 54% worried AI would misread them, and 72% wanted its limits stated clearly.
+  function feedbackRow(id, evidence) {
+    return `<div class="fb no-print">
+      ${evidence ? `<details class="why-this"><summary>Why this?</summary><p>${esc(evidence)}</p><p class="status">Counted from your own words. Tone, humor and context can fool it.</p></details>` : ''}
+      <div class="fb-btns" role="group" aria-label="Does this fit you?">
+        <button class="fb-btn" data-fb="${esc(id)}" data-val="yes">Sounds like me</button>
+        <button class="fb-btn" data-fb="${esc(id)}" data-val="no">Not quite</button>
+      </div>
+      <p class="fb-note" hidden>Got it. You know yourself better than any pattern does.</p>
+    </div>`;
+  }
+
+  function wordsPanel(w) {
+    if (!w || !w.top.length) return '';
+    const max = w.top[0].n;
+    return `<div class="panel words" style="margin-top:16px">
+      <div class="chart-tools"><strong>Words you kept coming back to</strong><span class="status">conversations that used each word</span></div>
+      <div class="word-cloud">${w.top.map((x) => `<span class="word" style="--s:${(0.85 + 0.75 * (x.n / max)).toFixed(2)}">${esc(x.w)}<i>${x.n}</i></span>`).join('')}</div>
+    </div>`;
+  }
+
+  function thenNowPanel(t) {
+    if (!t || (!t.then.length && !t.now.length)) return '';
+    const list = (items) => items.map((x) => `<li>${esc(x)}</li>`).join('') || '<li class="status">Not enough here yet.</li>';
+    const words = (items, cls) => items.slice(0, 6).map((x) => `<span class="${cls}">${esc(x.w)}</span>`).join('');
+    return `<div class="then-now" style="margin-top:16px">
+      <div class="panel"><span class="eyebrow">Then · ${esc(t.thenLabel)}</span><h3>What was on your mind</h3><ul>${list(t.then)}</ul>
+        ${t.fading.length ? `<div class="wordrow"><small>words you used less</small>${words(t.fading, 'w-fade')}</div>` : ''}</div>
+      <div class="then-arrow" aria-hidden="true">→</div>
+      <div class="panel now"><span class="eyebrow">Now · ${esc(t.nowLabel)}</span><h3>What's on it now</h3><ul>${list(t.now)}</ul>
+        ${t.rising.length ? `<div class="wordrow"><small>new in your vocabulary</small>${words(t.rising, 'w-rise')}</div>` : ''}</div>
+    </div>`;
   }
 
   function growthCard(c) {
     return `<article class="growth-card ${c.kind === 'care' ? 'care' : ''}">
       <div class="beforeafter">${c.before ? `<span class="before">${esc(c.before)}</span><span class="arrow">→</span>` : ''}<span class="after">${esc(c.after)}</span></div>
       <div class="beforeafter-unit">${esc(c.unit)}</div>
-      <h3>${esc(c.title)}</h3><p>${esc(c.body)}</p></article>`;
+      <h3>${esc(c.title)}</h3><p>${esc(c.body)}</p>
+      ${c.question ? `<p class="sit-with"><span>sit with this</span>${esc(c.question)}</p>` : ''}</article>`;
   }
 
   function shiftRows(s) {
@@ -331,7 +396,8 @@
   const highlight = (h) => `<a class="hl" href="#${h.id}"><span class="ring" style="--hl-bg:${h.bg};--hl-ink:${h.ink}"><span>${icon(h.icon)}</span></span>${esc(h.label)}</a>`;
 
   function winCard(w) {
-    return `<article class="win"><span class="time">${esc(w.time)}</span><h3>${esc(w.title)}</h3><div class="why">${esc(w.why)}</div><p>${esc(w.how)}</p></article>`;
+    return `<article class="win"><span class="time">${esc(w.time)}</span><h3>${esc(w.title)}</h3><div class="why">${esc(w.why)}</div><p>${esc(w.how)}</p>
+      <button class="try-btn no-print" data-try="${esc(w.id)}" aria-pressed="false">Try it this week</button></article>`;
   }
 
   function focusCard(f) {
@@ -553,6 +619,74 @@
     const ta = $('#letter');
     ta.value = storageGet('reflect.letter', '');
     ta.addEventListener('input', () => storageSet('reflect.letter', ta.value));
+  }
+
+  function wireReflect() {
+    // Guess first, then reveal (user-triggered, as most EchoJournal participants preferred).
+    document.querySelectorAll('.reveal-btn').forEach((b) =>
+      b.addEventListener('click', () => {
+        const card = b.closest('.insight');
+        card.classList.remove('is-hidden');
+        card.classList.add('just-revealed');
+      })
+    );
+    $('#guessToggle').addEventListener('change', (e) => {
+      state.guessFirst = e.target.checked;
+      render();
+    });
+    document.querySelectorAll('[data-exclude]').forEach((cb) =>
+      cb.addEventListener('change', () => {
+        state.exclude = Array.from(document.querySelectorAll('[data-exclude]:checked')).map((x) => x.dataset.exclude);
+        render();
+        const d = document.querySelector('.boundaries');
+        if (d) d.open = true;
+      })
+    );
+
+    const fb = storageGet('reflect.feedback', {});
+    const paint = (id) => {
+      document.querySelectorAll(`[data-fb="${CSS.escape(id)}"]`).forEach((btn) => btn.setAttribute('aria-pressed', String(fb[id] === btn.dataset.val)));
+      const card = document.querySelector(`[data-insight="${CSS.escape(id)}"]`);
+      if (card) {
+        card.classList.toggle('dismissed', fb[id] === 'no');
+        card.querySelector('.fb-note').hidden = fb[id] !== 'no';
+      }
+    };
+    document.querySelectorAll('.fb-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.fb;
+        fb[id] = fb[id] === btn.dataset.val ? undefined : btn.dataset.val;
+        storageSet('reflect.feedback', fb);
+        paint(id);
+      });
+    });
+    Object.keys(fb).forEach(paint);
+
+    const tries = storageGet('reflect.trying', {});
+    document.querySelectorAll('.try-btn').forEach((btn) => {
+      const set = () => {
+        const on = !!tries[btn.dataset.try];
+        btn.setAttribute('aria-pressed', String(on));
+        btn.textContent = on ? 'Trying it ✓' : 'Try it this week';
+        btn.closest('.win').classList.toggle('trying', on);
+      };
+      btn.addEventListener('click', () => {
+        tries[btn.dataset.try] = !tries[btn.dataset.try];
+        storageSet('reflect.trying', tries);
+        set();
+      });
+      set();
+    });
+
+    document.querySelectorAll('.prompt').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const ta = $('#letter');
+        ta.value = (ta.value.trim() ? ta.value.trimEnd() + '\n\n' : '') + btn.dataset.prompt + '\n';
+        storageSet('reflect.letter', ta.value);
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+      })
+    );
   }
 
   function reveal() {

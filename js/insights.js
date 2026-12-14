@@ -69,15 +69,15 @@
       if (late >= 0.22) {
         out.push({ icon: 'moon', title: 'Your deepest thinking happens after dark',
           body: `${pct(late)} of your messages were sent between 10 PM and 4 AM. Night is when you process, plan, and wonder. That's a real strength, and it's worth protecting your sleep so the daytime you can act on what the nighttime you figured out.`,
-          stat: pct(late), statLabel: 'after 10 PM' });
+          stat: pct(late), statLabel: 'after 10 PM', evidence: `${Math.round(late * timed)} of ${timed} timestamped messages were sent between 10 PM and 4 AM.` });
       } else if (early >= 0.18) {
         out.push({ icon: 'sun', title: 'You think best with the sunrise',
           body: `${pct(early)} of your conversations started before 9 AM. You do your planning before the world gets loud. Mornings are clearly your power hours.`,
-          stat: pct(early), statLabel: 'before 9 AM' });
+          stat: pct(early), statLabel: 'before 9 AM', evidence: `${Math.round(early * timed)} of ${timed} timestamped messages were sent between 5 and 9 AM.` });
       } else {
         out.push({ icon: 'clock', title: `Your mind peaks around ${hourLabel(peak)}`,
           body: `More of your questions show up around ${hourLabel(peak)} than at any other hour. If you can, put your most important work in that window. It's when you're most switched on.`,
-          stat: hourLabel(peak), statLabel: 'peak hour' });
+          stat: hourLabel(peak), statLabel: 'peak hour', evidence: `${a.hours[peak]} messages were sent in the ${hourLabel(peak)} hour, more than any other.` });
       }
       const wd = a.weekdays;
       const topDay = wd.indexOf(Math.max(...wd));
@@ -85,11 +85,11 @@
       if (weekend > 0.35) {
         out.push({ icon: 'calendar', title: 'Your weekends are for big thinking',
           body: `${pct(weekend)} of your conversations happen on Saturdays and Sundays. You use slow time to reflect and build, not just rest. Make sure some of that time is actually restful too.`,
-          stat: pct(weekend), statLabel: 'on weekends' });
+          stat: pct(weekend), statLabel: 'on weekends', evidence: `${wd[0] + wd[6]} of ${wd.reduce((x, y) => x + y, 0)} messages were sent on a Saturday or Sunday.` });
       } else {
         out.push({ icon: 'calendar', title: `${DAY_NAMES[topDay]}s are your thinking day`,
           body: `You reach out most on ${DAY_NAMES[topDay]}s. That's when your week's questions pile up. A 10-minute check-in with yourself that day could catch what's on your mind before it gets heavy.`,
-          stat: DAY_NAMES[topDay].slice(0, 3), statLabel: 'busiest day' });
+          stat: DAY_NAMES[topDay].slice(0, 3), statLabel: 'busiest day', evidence: `${wd[topDay]} messages were sent on ${DAY_NAMES[topDay]}s, your highest day.` });
       }
     }
 
@@ -98,7 +98,7 @@
     if (doubt >= 0.06) {
       out.push({ icon: 'compass', title: 'You often ask for permission you don\'t need',
         body: `About 1 in ${Math.max(2, Math.round(1 / doubt))} of your messages includes phrases like "should I", "is it okay", or "am I". Often you've already made a good call and are looking for reassurance. Your instincts have a better track record than you think.`,
-        stat: pct(doubt), statLabel: 'seek reassurance' });
+        stat: pct(doubt), statLabel: 'seek reassurance', evidence: `${S.doubt} of ${n} messages used phrases like "should I", "is it okay" or "am I".` });
     }
 
     // Polishing
@@ -106,7 +106,7 @@
     if (polish >= 0.07) {
       out.push({ icon: 'sparkle', title: 'You\'re a polisher',
         body: `You asked to rewrite, refine, or "make it sound better" in ${pct(polish)} of your messages. You care about getting things right, and your work shows it. The other side of that coin is that "good enough, shipped" often beats "perfect, pending."`,
-        stat: pct(polish), statLabel: 'refining' });
+        stat: pct(polish), statLabel: 'refining', evidence: `${S.polish} of ${n} messages asked to rewrite, polish, reword or tweak something.` });
     }
 
     // Others-focused
@@ -114,14 +114,14 @@
     if (others >= 0.05) {
       out.push({ icon: 'people', title: 'You think in "we", not just "me"',
         body: `Your team, friends, family, and members come up in ${pct(others)} of your messages. A lot of the thinking you do is really for other people. That's what a natural leader looks like, even if you don't call yourself one yet.`,
-        stat: pct(others), statLabel: 'about others' });
+        stat: pct(others), statLabel: 'about others', evidence: `${S.others} of ${n} messages mentioned your team, friends, family or members.` });
     }
 
     // Gratitude
     if (S.gratitude >= 5) {
       out.push({ icon: 'heart', title: 'Kindness is a reflex for you',
         body: `You said "thank you" to an AI ${S.gratitude} times. Nobody required it. How you treat things that can't reward you says a lot about how you treat people.`,
-        stat: String(S.gratitude), statLabel: 'thank-yous' });
+        stat: String(S.gratitude), statLabel: 'thank-yous', evidence: `${S.gratitude} messages included "thank you", "thanks" or "appreciate".` });
     }
 
     // Recurring thread: a topic present in most months
@@ -134,7 +134,7 @@
       if (top && top.months / a.months.length >= 0.7) {
         out.push({ icon: 'thread', title: `${top.t.label} is the thread you keep pulling`,
           body: `It came up in ${top.months} of your ${a.months.length} months. Interests come and go, but this one stuck around. Something here matters to you more than a passing question would.`,
-          stat: top.months + '/' + a.months.length, statLabel: 'months' });
+          stat: top.months + '/' + a.months.length, statLabel: 'months', evidence: `Conversations about ${lower(top.t.label)} showed up in ${top.months} of ${a.months.length} months.` });
       }
     }
 
@@ -146,7 +146,7 @@
     if (passion && avgWpm && passion.wordsPerMsg / avgWpm >= 1.25) {
       out.push({ icon: 'flame', title: `You light up when you talk about ${lower(passion.label)}`,
         body: `Your messages on this topic run ${(passion.wordsPerMsg / avgWpm).toFixed(1)}× longer than usual. When something matters to you, you give it more words, more detail, and more of yourself. That energy is a clue.`,
-        stat: (passion.wordsPerMsg / avgWpm).toFixed(1) + '×', statLabel: 'more words' });
+        stat: (passion.wordsPerMsg / avgWpm).toFixed(1) + '×', statLabel: 'more words', evidence: `${Math.round(passion.wordsPerMsg)} words per message on this topic, compared with ${Math.round(avgWpm)} overall.` });
     }
 
     // Curiosity
@@ -154,7 +154,7 @@
     if (q >= 0.55) {
       out.push({ icon: 'question', title: 'You lead with questions',
         body: `${pct(q)} of your messages are questions. You'd rather understand something than pretend to. That kind of curiosity compounds over time.`,
-        stat: pct(q), statLabel: 'questions' });
+        stat: pct(q), statLabel: 'questions', evidence: `${T.questions} of ${n} messages were questions.` });
     }
 
     // Memory vs behaviour
@@ -164,15 +164,36 @@
       if (remembered && lived && remembered.id !== lived.id) {
         out.push({ icon: 'mirror', title: 'How your AI sees you vs. how you spend your time',
           body: `Your AI's memory mostly describes you through ${lower(remembered.label)}. Your actual conversations spent the most time on ${lower(lived.label)}. Maybe that's a side of you that's growing faster than your own self-description.`,
-          stat: a.memory.count + '', statLabel: 'memories read' });
+          stat: a.memory.count + '', statLabel: 'memories read', evidence: `Compares ${a.memory.count} saved memories with how your conversation time split across topics.` });
       } else if (remembered) {
         out.push({ icon: 'mirror', title: 'Your AI knows what you care about',
           body: `Your AI's memory and your conversations agree: ${lower(remembered.label)} is central to who you are. You're living in line with what you say matters. Not everyone can say that.`,
-          stat: a.memory.count + '', statLabel: 'memories read' });
+          stat: a.memory.count + '', statLabel: 'memories read', evidence: `Compares ${a.memory.count} saved memories with how your conversation time split across topics.` });
       }
     }
 
-    return out;
+    return out.map((p) => ({ ...p, id: 'p-' + p.icon + '-' + slug(p.title), ...(PATTERN_META[p.icon] || {}) }));
+  }
+
+  // Reflect-first prompt (guess before you look) and a question to sit with, per kind of pattern.
+  // EchoJournal research: people want AI to support their own reflection, not replace it.
+  const PATTERN_META = {
+    moon: { guess: 'When during the day do you think you do your best thinking?', question: 'What would change if you acted on your night thoughts in the morning?' },
+    sun: { guess: 'When during the day do you think you do your best thinking?', question: 'What could you protect in your mornings?' },
+    clock: { guess: 'When during the day do you think you do your best thinking?', question: 'What deserves your best hour?' },
+    calendar: { guess: 'Which day of the week do you think you reach out most?', question: 'What tends to build up before that day?' },
+    compass: { guess: 'How often do you think you ask for permission or reassurance?', question: 'What is one decision you could make this week without asking anyone?' },
+    sparkle: { guess: 'How often do you think you ask for one more rewrite?', question: 'Where would "good enough" free up your time?' },
+    people: { guess: 'How much of your thinking do you think is for other people?', question: 'Who looks out for you the way you look out for others?' },
+    heart: { guess: 'How many times do you think you thanked an AI?', question: 'Who in your life deserves a thank-you this week?' },
+    thread: { guess: 'Which topic do you think you came back to most?', question: 'Why do you think this one keeps coming back?' },
+    flame: { guess: 'Which topic do you think you write the most about?', question: 'What would it look like to give this more of your time?' },
+    question: { guess: 'Do you think you mostly ask, or mostly tell?', question: 'What question are you carrying into next year?' },
+    mirror: { guess: 'How do you think your AI would describe you?', question: 'Which side of you do you want people to see more?' },
+  };
+
+  function slug(s) {
+    return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
   }
 
   // ---------------- Growth across the year ----------------
@@ -233,10 +254,33 @@
       out.chapters.push({ key: k, month: monthName(k).slice(0, 3), year: k.slice(0, 4), topic: ids[0] || 'other', title: best ? best.title : '', minutes: m._minutes });
     });
 
+    // Then vs. now: the conversations that defined each half, and the words that grew or faded.
+    if (h) {
+      const inHalf = (keys) => a.conversations.filter((c) => c.time && keys.includes(c.time.getFullYear() + '-' + String(c.time.getMonth() + 1).padStart(2, '0')));
+      const topTitles = (list) => {
+        const seen = new Set();
+        return list
+          .slice()
+          .sort((x, y) => y.minutes - x.minutes)
+          .map((c) => String(c.title || '').trim())
+          .filter((t) => t && !/^(new chat|untitled|new conversation)$/i.test(t) && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()))
+          .slice(0, 4);
+      };
+      out.thenNow = {
+        thenLabel: `${monthName(h.early[0]).slice(0, 3)}–${monthName(h.early[h.early.length - 1]).slice(0, 3)}`,
+        nowLabel: `${monthName(h.late[0]).slice(0, 3)}–${monthName(h.late[h.late.length - 1]).slice(0, 3)}`,
+        then: topTitles(inHalf(h.early)),
+        now: topTitles(inHalf(h.late)),
+        rising: (a.words && a.words.rising) || [],
+        fading: (a.words && a.words.fading) || [],
+      };
+    }
+
     if (!out.cards.length) {
       out.cards.push({ kind: 'up', title: 'You kept showing up', before: '', after: a.totals.activeDays + ' days', unit: 'you made time to think',
         body: `Reflection only works if you keep at it, and you did. Each of those days was a choice to work something out instead of ignoring it.` });
     }
+    out.cards.forEach((c) => (c.question = c.kind === 'care' ? 'Who could help you carry some of this?' : 'What helped this change happen?'));
     return out;
   }
 
@@ -322,7 +366,10 @@
       why: 'Better sleep makes almost everything else easier.',
       how: 'Charge your phone across the room. Use a $10 alarm clock. Most people notice the difference within a week.' });
 
-    return wins.sort((x, y) => y.priority - x.priority).slice(0, 6);
+    return wins
+      .sort((x, y) => y.priority - x.priority)
+      .slice(0, 6)
+      .map((w) => ({ ...w, id: 'w-' + slug(w.title) }));
   }
 
   // ---------------- Next year: focus areas ----------------
@@ -380,7 +427,7 @@
     steps.push({ when: 'This week', items: [
       `Try the quick win "${wins[0].title.toLowerCase()}" for 7 days`,
       'Write one sentence describing the person you\'re becoming and put it somewhere you\'ll see it',
-      `Block 30 minutes to start: ${areas[0].quarters[0].toLowerCase()}`,
+      'Share one thing from this reflection with someone you trust',
     ] });
     steps.push({ when: 'This month', items: [
       `${areas[0].quarters[0]} and ${areas[0].quarters[1].toLowerCase()}`,
@@ -395,6 +442,25 @@
     return steps;
   }
 
+  // Shown only when worry language is high or rising. EchoJournal participants rated
+  // "encourages real-world support" 4 or 5 out of 5 (72%) and wanted clear limits.
+  function supportNote(a, g) {
+    const n = Math.max(1, a.totals.userMessages);
+    const rising = g.cards.some((c) => c.kind === 'care');
+    if (rate(a.signals.worry, n) < 0.07 && !rising) return null;
+    return 'You carried a lot this year. Talking it through with a friend, family member, mentor or counselor can make it lighter. Reflect is not a therapist. If things ever feel like too much, you can call or text 988 (in the US) any time.';
+  }
+
+  // Three journaling prompts in the formats people preferred: event, emotion, goal.
+  function reflectionPrompts(a, b) {
+    const core = lower(b.core.label);
+    return [
+      { kind: 'Moment', q: `What's one moment in ${core} this year that you're proud of?` },
+      { kind: 'Feeling', q: 'How did you feel for most of this year, and when did that start to change?' },
+      { kind: 'Next', q: "What's one thing you'd do differently next year, and what's one thing you'd keep exactly the same?" },
+    ];
+  }
+
   function buildReport(a) {
     const g = growth(a);
     const b = becoming(a, g);
@@ -402,6 +468,8 @@
     const areas = focusAreas(a, g, b);
     return {
       analysis: a,
+      support: supportNote(a, g),
+      prompts: reflectionPrompts(a, b),
       patterns: hiddenPatterns(a),
       growth: g,
       becoming: b,
