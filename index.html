@@ -5,79 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Reflect: your year in thought</title>
   <meta name="description" content="Turn your ChatGPT, Claude, and Gemini data exports into a private, reflective year in review: what you thought about most, how you grew, and who you're becoming." />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=8" />
 </head>
 <body>
-  <div class="wrap">
-    <header class="topbar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Reflect <span class="heart brand-heart" aria-hidden="true">&lt;3</span></div>
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="Reflect home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Reflect</span>
+    </a>
+    <div class="topbar-right">
+      <label class="period" id="periodWrap" hidden>
+        <span class="sr-only">Time period</span>
+        <select id="periodSel"></select>
+      </label>
       <span class="privacy-pill" title="Your files are read by this page only. No server, no tracking, no uploads.">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        Runs entirely in your browser
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>Private: runs in your browser</span>
       </span>
-    </header>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="sidenav" id="sidenav" aria-label="Sections" hidden></nav>
+    <main id="screen" tabindex="-1"></main>
   </div>
-
-  <main>
-    <section class="upload-section wrap" id="upload">
-      <div class="hero">
-        <span class="hello">welcome to your wrld</span>
-        <h1>See your year through the questions you <em>asked</em>.</h1>
-        <p class="lede">Drop in your data export from ChatGPT, Claude, or Gemini. Reflect shows you what you spent the most time thinking about, what your conversations reveal about you, how you grew, and who you're becoming.</p>
-      </div>
-
-      <div class="upload-card">
-        <span class="tape tl" aria-hidden="true"></span><span class="tape tr" aria-hidden="true"></span>
-        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose export files to analyze">
-          <strong>Drop your export files here</strong>
-          <span>.zip exports, conversations.json, memories.json, MyActivity.json, or .txt memory lists. Add several at once.</span>
-          <input type="file" id="fileInput" multiple accept=".json,.zip,.txt,.md" hidden />
-        </div>
-        <ul class="file-list" id="fileList" aria-live="polite"></ul>
-
-        <label class="field-label" for="memoryPaste">Paste your AI's memory <span class="field-hint">(optional: ChatGPT › Settings › Personalization › Manage memories, or Claude's memory)</span></label>
-        <textarea id="memoryPaste" placeholder="e.g. Is a computer science student. Is training for a 5K. Prefers concise answers…"></textarea>
-
-        <div class="actions">
-          <button class="btn btn-primary" id="analyzeBtn" disabled>Build my reflection</button>
-          <button class="btn btn-ghost" id="demoBtn">Try a demo year</button>
-          <span class="status" id="status" role="status"></span>
-        </div>
-
-        <details class="howto">
-          <summary>How do I get my export?</summary>
-          <div class="howto-grid">
-            <div>
-              <h4>ChatGPT</h4>
-              <ol><li>Settings › Data controls</li><li>Export data › Confirm</li><li>Download the .zip from your email and drop it here</li></ol>
-            </div>
-            <div>
-              <h4>Claude</h4>
-              <ol><li>Settings › Privacy</li><li>Export data</li><li>Download the .zip from your email and drop it here</li></ol>
-            </div>
-            <div>
-              <h4>Gemini</h4>
-              <ol><li>takeout.google.com</li><li>Select only "My Activity" › Gemini Apps, JSON format</li><li>Drop MyActivity.json here</li></ol>
-            </div>
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <section class="report wrap" id="report" hidden></section>
-  </main>
-
-  <footer class="wrap">
-    <span class="made">made with <span class="heart">&lt;3</span> in Charlotte, NC</span>
-    Reflect reads your files locally and never sends them anywhere. The insights are estimates based on patterns in your language, meant to prompt reflection, not to diagnose anything.
-  </footer>
 
   <div class="tooltip" id="tooltip" role="tooltip"></div>
 
-  <script src="js/parsers.js"></script>
-  <script src="js/analyzer.js"></script>
-  <script src="js/insights.js"></script>
-  <script src="js/sample-data.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/parsers.js?v=8"></script>
+  <script src="js/analyzer.js?v=8"></script>
+  <script src="js/insights.js?v=8"></script>
+  <script src="js/sample-data.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

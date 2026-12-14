@@ -26,7 +26,7 @@ Reflect builds on **EchoJournal**, an HCI research project I co-authored at UNC 
 | **54%** worried AI would misinterpret them | Every insight has a **Why this?** with the exact count behind it, and a **Not quite** button. You are the authority on your own life. |
 | **72%** rated "AI clearly states its limits" 4 or 5 out of 5 | A plain "not a therapist" line, and hedged language for anything interpretive. |
 | **72%** wanted to be nudged toward real-world support | When worry is high or rising, a gentle note points to friends, mentors, or counselors (and 988). Next steps include sharing one insight with someone you trust. |
-| **49%** preferred AI feedback that is optional and user-triggered | **Guess before I look**: each pattern asks for your guess first, and you choose when to reveal it. You can turn this off. |
+| **49%** preferred AI feedback that is optional and user-triggered | **You choose what to open**: every section is its own screen, details open only when you click in, and quotes from your chats can be hidden with one switch. |
 | Open writing was preferred **45 to 2** over mood sliders | The report ends with three open prompts (a moment, a feeling, a next step) that drop into your letter to future you. |
 | **68%** wanted it to "identify patterns over time" | **Then vs. now**: the conversations and words that defined each half of your year. |
 | Participants wanted control over what is tracked | **Leave a topic out**: pick any life area to exclude, and every number recalculates. |
@@ -37,7 +37,7 @@ Reflect builds on **EchoJournal**, an HCI research project I co-authored at UNC 
 |---|---|
 | **Where your mind went** | Your topics ranked by estimated active time across 14 life areas (career, school, tech, health, relationships, money, leadership, purpose, and more). Click a topic to see the conversations behind it. |
 | **Your year, month by month** | A stacked monthly chart of your top themes, so you can see your attention shift. |
-| **What your AI picked up on** | Guess-first cards, each with its evidence, a question to sit with, and a "does this fit you?" check. Also the words you kept coming back to. Patterns you may not know about yourself: night owl vs. early bird, how often you seek reassurance, perfectionism, how much of your thinking is for other people, the topic you keep returning to, the topic you write the most about, and how your AI's *memory* of you compares with how you actually spend your time. |
+| **What your AI picked up on** | Pattern cards that each open into their own page with direct quotes from your chats, its evidence, a question to sit with, and a "does this fit you?" check. Also the words you kept coming back to. Patterns you may not know about yourself: night owl vs. early bird, how often you seek reassurance, perfectionism, how much of your thinking is for other people, the topic you keep returning to, the topic you write the most about, and how your AI's *memory* of you compares with how you actually spend your time. |
 | **How you've grown** | First half vs. second half of the year: less worry, more action language, less self-doubt, deeper questions, and rising and fading topics. Also a "year in chapters" timeline. |
 | **Who you're becoming** | An identity built from your fastest-growing themes (e.g. *The Inventive Leader*), with a short narrative and traits. |
 | **Quick wins** | Six small quality-of-life changes picked from your own patterns, framed as one-week experiments you can opt into. |
@@ -89,7 +89,7 @@ Then open <http://localhost:8000>. You can also double-click `index.html`.
 
 ## Tests
 
-Open <http://localhost:8000/tests/tests.html> while the server is running. There are 19 browser tests covering every parser (including a real deflate-compressed `.zip`), topic scoring edge cases (e.g. "start" must not count as "art"), period filtering, topic exclusion, recurring-word counting, evidence on every insight, the demo story arc, and report completeness for very small datasets.
+Open <http://localhost:8000/tests/tests.html> while the server is running. There are 23 browser tests covering every parser (including a real deflate-compressed `.zip`), topic scoring edge cases (e.g. "start" must not count as "art"), period filtering, topic exclusion, recurring-word counting, evidence on every insight, quotes that only ever come from your own messages, data-grounded reflective questions, the demo story arc, and report completeness for very small datasets.
 
 ## Project structure
 

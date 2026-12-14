@@ -272,7 +272,8 @@
       });
       if (mk) monthly[mk]._minutes += convMinutes;
       totalMinutes += convMinutes;
-      convSummaries.push({ title: conv.title, source: conv.source, time: firstTime, minutes: convMinutes, mix, userMessages: userMsgs.length, words: convWords, sig: convSig });
+      convSummaries.push({ title: conv.title, source: conv.source, time: firstTime, minutes: convMinutes, mix, dominant, userMessages: userMsgs.length, words: convWords, sig: convSig,
+        msgs: userMsgs.map((m) => ({ text: m.text, time: m.time })) });
     });
 
     const topics = Object.entries(topicTotals)
@@ -283,6 +284,16 @@
     const months = Object.keys(monthly).sort();
     const memory = analyzeMemory(dataset.memories || [], score);
     const words = recurringWords(months, wordMonths);
+    // Month-level top words, so each chapter can show what that month sounded like.
+    months.forEach((k) => {
+      monthly[k]._words_top = Object.entries(wordMonths[k] || {}).filter(([, n]) => n >= 2).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([w, n]) => ({ w, n }));
+    });
+    const days = Array.from(activeDays).map((d) => new Date(d).getTime()).sort((x, y) => x - y);
+    let streak = days.length ? 1 : 0, run = 1, streakEnd = days[0] || null;
+    for (let i = 1; i < days.length; i++) {
+      run = Math.round((days[i] - days[i - 1]) / 864e5) === 1 ? run + 1 : 1;
+      if (run > streak) { streak = run; streakEnd = days[i]; }
+    }
 
     return {
       period: periodId,
@@ -292,11 +303,14 @@
         userWords,
         minutes: totalMinutes,
         activeDays: activeDays.size,
+        streak,
+        streakEnd: streakEnd ? new Date(streakEnd) : null,
         questions,
         sources,
         excluded,
       },
       words,
+      wordMonths,
       topics,
       months,
       monthly,
@@ -348,7 +362,66 @@
     return { count: memories.length, items: memories, topics };
   }
 
-  const api = { analyze, availablePeriods, TOPICS, TOPIC_BY_ID, SIGNALS, tokenize, monthKey };
+  /** True when one message uses a phrase from a language signal (worry, hope, doubt...). */
+  function matchesSignal(text, key) {
+    return countPhrases(String(text).toLowerCase(), SIGNALS[key] || []) > 0;
+  }
+
+  /**
+   * Real lines from your own messages, used as examples. Picks one sentence per conversation,
+   * trims long pastes, skips code and boilerplate, and spreads picks across the period.
+   * filter: { topic, signal, word, month, half: 'early'|'late', hours: [..], conv }
+   */
+  function findQuotes(a, filter, limit) {
+    filter = filter || {};
+    limit = limit || 4;
+    const wordRe = filter.word ? new RegExp('\\b' + filter.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "(?:'s|s)?\\b", 'i') : null;
+    const halfKeys = filter.half ? (function () {
+      const mid = Math.floor(a.months.length / 2);
+      return new Set(filter.half === 'early' ? a.months.slice(0, mid) : a.months.slice(mid));
+    })() : null;
+    const out = [];
+    a.conversations.forEach((c) => {
+      if (filter.conv && c !== filter.conv) return;
+      if (filter.topic && !(c.mix[filter.topic] >= 0.34)) return;
+      const best = [];
+      c.msgs.forEach((m) => {
+        if (!m.text || m.text.length < 12) return;
+        if (/```|^\s*[{<]|function\s*\(|https?:\/\//.test(m.text)) return;
+        if (filter.month && (!m.time || monthKey(m.time) !== filter.month)) return;
+        if (halfKeys && (!m.time || !halfKeys.has(monthKey(m.time)))) return;
+        if (filter.hours && (!m.time || !filter.hours.includes(m.time.getHours()))) return;
+        const sentences = m.text.replace(/\s+/g, ' ').match(/[^.!?\n]+[.!?]*/g) || [m.text];
+        let pick = null;
+        for (const sRaw of sentences) {
+          const sTxt = sRaw.trim();
+          if (sTxt.length < 12) continue;
+          if (filter.signal && !matchesSignal(sTxt, filter.signal)) continue;
+          if (wordRe && !wordRe.test(sTxt)) continue;
+          pick = sTxt;
+          break;
+        }
+        if (!pick && !filter.signal && !wordRe) pick = sentences[0].trim();
+        if (!pick) return;
+        if (pick.length > 180) pick = pick.slice(0, 177).replace(/\s+\S*$/, '') + '…';
+        const len = pick.length;
+        best.push({ text: pick, time: m.time, title: c.title, source: c.source, score: (len >= 30 && len <= 140 ? 2 : 1) + (/\bi\b|\bi'm\b|\bmy\b/i.test(pick) ? 1 : 0) });
+      });
+      best.sort((x, y) => y.score - x.score);
+      if (best[0]) out.push(best[0]);
+    });
+    // Deduplicate identical lines, then spread across time.
+    const seen = new Set();
+    const uniq = out.filter((q) => { const k = q.text.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    uniq.sort((x, y) => y.score - x.score || (x.time || 0) - (y.time || 0));
+    const top = uniq.slice(0, Math.max(limit * 3, limit));
+    top.sort((x, y) => (x.time || 0) - (y.time || 0));
+    if (top.length <= limit) return top;
+    const step = top.length / limit;
+    return Array.from({ length: limit }, (_, i) => top[Math.floor(i * step)]);
+  }
+
+  const api = { analyze, availablePeriods, TOPICS, TOPIC_BY_ID, SIGNALS, tokenize, monthKey, matchesSignal, findQuotes };
   root.ReflectAnalyzer = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

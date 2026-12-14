@@ -164,6 +164,46 @@
       eq(r.focus.length, 3);
     });
 
+    test('quotes come only from your own messages and match the filter', () => {
+      const ds = { conversations: [{ title: 'week', source: 't', messages: [
+        { role: 'user', text: 'I am so stressed about my exam. Can you help me plan?', time: new Date(2026, 2, 3) },
+        { role: 'assistant', text: 'You sound stressed and overwhelmed, here is a plan.', time: new Date(2026, 2, 3) },
+        { role: 'user', text: 'My marathon training starts Monday.', time: new Date(2026, 2, 4) }] }], memories: [] };
+      const a = A.analyze(ds, { period: 'all' });
+      const worry = A.findQuotes(a, { signal: 'worry' }, 3);
+      eq(worry.length, 1);
+      eq(worry[0].text, 'I am so stressed about my exam.');
+      ok(!A.findQuotes(a, {}, 5).some((q) => /here is a plan/.test(q.text)), 'never quotes the AI');
+      const w = A.findQuotes(a, { word: 'marathon' }, 3);
+      ok(w.length === 1 && /marathon/i.test(w[0].text), 'word filter');
+    });
+
+    test('demo has quotes for patterns, growth halves and words', () => {
+      ok(A.findQuotes(analysis, { half: 'early', signal: 'worry' }, 3).length >= 2, 'early worry quotes');
+      ok(A.findQuotes(analysis, { half: 'late', signal: 'agency' }, 3).length >= 2, 'late action quotes');
+      const top = analysis.words.top[0].w;
+      ok(A.findQuotes(analysis, { word: top }, 3).length >= 2, 'quotes for top word');
+      ok(report.patterns.some((p) => p.qf), 'patterns carry quote filters');
+      report.patterns.forEach((p) => ok(p.depth && p.depth.length === 2, 'depth for ' + p.title));
+    });
+
+    test('reflective questions are grounded in the data', () => {
+      ok(report.questions.length >= 8, 'questions ' + report.questions.length);
+      const ids = new Set(report.questions.map((q) => q.id));
+      eq(ids.size, report.questions.length);
+      report.questions.forEach((q) => ok(q.because && q.group, 'because for ' + q.q));
+    });
+
+    test('chapters carry topics, conversations and mood for every month', () => {
+      eq(report.growth.chapters.length, 12);
+      report.growth.chapters.forEach((c) => {
+        ok(c.topics.length >= 1 && c.convs.length >= 1, 'chapter ' + c.key);
+        ok(c.hope >= 0 && c.worry >= 0);
+      });
+      ok(report.wins.every((w) => w.checkin && Array.isArray(w.steps)), 'habits have a check-in');
+      report.focus.forEach((f) => ok(f.metric && f.evidence && f.question, 'area detail for ' + f.kind));
+    });
+
     test('copy avoids em dashes', () => {
       const text = JSON.stringify(report);
       ok(!text.includes('—'), 'found an em dash in generated copy');

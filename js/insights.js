@@ -69,15 +69,15 @@
       if (late >= 0.22) {
         out.push({ icon: 'moon', title: 'Your deepest thinking happens after dark',
           body: `${pct(late)} of your messages were sent between 10 PM and 4 AM. Night is when you process, plan, and wonder. That's a real strength, and it's worth protecting your sleep so the daytime you can act on what the nighttime you figured out.`,
-          stat: pct(late), statLabel: 'after 10 PM', evidence: `${Math.round(late * timed)} of ${timed} timestamped messages were sent between 10 PM and 4 AM.` });
+          stat: pct(late), statLabel: 'after 10 PM', qf: { hours: [22, 23, 0, 1, 2, 3] }, evidence: `${Math.round(late * timed)} of ${timed} timestamped messages were sent between 10 PM and 4 AM.` });
       } else if (early >= 0.18) {
         out.push({ icon: 'sun', title: 'You think best with the sunrise',
           body: `${pct(early)} of your conversations started before 9 AM. You do your planning before the world gets loud. Mornings are clearly your power hours.`,
-          stat: pct(early), statLabel: 'before 9 AM', evidence: `${Math.round(early * timed)} of ${timed} timestamped messages were sent between 5 and 9 AM.` });
+          stat: pct(early), statLabel: 'before 9 AM', qf: { hours: [5, 6, 7, 8] }, evidence: `${Math.round(early * timed)} of ${timed} timestamped messages were sent between 5 and 9 AM.` });
       } else {
         out.push({ icon: 'clock', title: `Your mind peaks around ${hourLabel(peak)}`,
           body: `More of your questions show up around ${hourLabel(peak)} than at any other hour. If you can, put your most important work in that window. It's when you're most switched on.`,
-          stat: hourLabel(peak), statLabel: 'peak hour', evidence: `${a.hours[peak]} messages were sent in the ${hourLabel(peak)} hour, more than any other.` });
+          stat: hourLabel(peak), statLabel: 'peak hour', qf: { hours: [peak] }, evidence: `${a.hours[peak]} messages were sent in the ${hourLabel(peak)} hour, more than any other.` });
       }
       const wd = a.weekdays;
       const topDay = wd.indexOf(Math.max(...wd));
@@ -98,7 +98,7 @@
     if (doubt >= 0.06) {
       out.push({ icon: 'compass', title: 'You often ask for permission you don\'t need',
         body: `About 1 in ${Math.max(2, Math.round(1 / doubt))} of your messages includes phrases like "should I", "is it okay", or "am I". Often you've already made a good call and are looking for reassurance. Your instincts have a better track record than you think.`,
-        stat: pct(doubt), statLabel: 'seek reassurance', evidence: `${S.doubt} of ${n} messages used phrases like "should I", "is it okay" or "am I".` });
+        stat: pct(doubt), statLabel: 'seek reassurance', qf: { signal: 'doubt' }, evidence: `${S.doubt} of ${n} messages used phrases like "should I", "is it okay" or "am I".` });
     }
 
     // Polishing
@@ -106,7 +106,7 @@
     if (polish >= 0.07) {
       out.push({ icon: 'sparkle', title: 'You\'re a polisher',
         body: `You asked to rewrite, refine, or "make it sound better" in ${pct(polish)} of your messages. You care about getting things right, and your work shows it. The other side of that coin is that "good enough, shipped" often beats "perfect, pending."`,
-        stat: pct(polish), statLabel: 'refining', evidence: `${S.polish} of ${n} messages asked to rewrite, polish, reword or tweak something.` });
+        stat: pct(polish), statLabel: 'refining', qf: { signal: 'polish' }, evidence: `${S.polish} of ${n} messages asked to rewrite, polish, reword or tweak something.` });
     }
 
     // Others-focused
@@ -114,14 +114,14 @@
     if (others >= 0.05) {
       out.push({ icon: 'people', title: 'You think in "we", not just "me"',
         body: `Your team, friends, family, and members come up in ${pct(others)} of your messages. A lot of the thinking you do is really for other people. That's what a natural leader looks like, even if you don't call yourself one yet.`,
-        stat: pct(others), statLabel: 'about others', evidence: `${S.others} of ${n} messages mentioned your team, friends, family or members.` });
+        stat: pct(others), statLabel: 'about others', qf: { signal: 'others' }, evidence: `${S.others} of ${n} messages mentioned your team, friends, family or members.` });
     }
 
     // Gratitude
     if (S.gratitude >= 5) {
       out.push({ icon: 'heart', title: 'Kindness is a reflex for you',
         body: `You said "thank you" to an AI ${S.gratitude} times. Nobody required it. How you treat things that can't reward you says a lot about how you treat people.`,
-        stat: String(S.gratitude), statLabel: 'thank-yous', evidence: `${S.gratitude} messages included "thank you", "thanks" or "appreciate".` });
+        stat: String(S.gratitude), statLabel: 'thank-yous', qf: { signal: 'gratitude' }, evidence: `${S.gratitude} messages included "thank you", "thanks" or "appreciate".` });
     }
 
     // Recurring thread: a topic present in most months
@@ -134,7 +134,7 @@
       if (top && top.months / a.months.length >= 0.7) {
         out.push({ icon: 'thread', title: `${top.t.label} is the thread you keep pulling`,
           body: `It came up in ${top.months} of your ${a.months.length} months. Interests come and go, but this one stuck around. Something here matters to you more than a passing question would.`,
-          stat: top.months + '/' + a.months.length, statLabel: 'months', evidence: `Conversations about ${lower(top.t.label)} showed up in ${top.months} of ${a.months.length} months.` });
+          stat: top.months + '/' + a.months.length, statLabel: 'months', qf: { topic: top.t.id }, topicId: top.t.id, evidence: `Conversations about ${lower(top.t.label)} showed up in ${top.months} of ${a.months.length} months.` });
       }
     }
 
@@ -146,7 +146,7 @@
     if (passion && avgWpm && passion.wordsPerMsg / avgWpm >= 1.25) {
       out.push({ icon: 'flame', title: `You light up when you talk about ${lower(passion.label)}`,
         body: `Your messages on this topic run ${(passion.wordsPerMsg / avgWpm).toFixed(1)}× longer than usual. When something matters to you, you give it more words, more detail, and more of yourself. That energy is a clue.`,
-        stat: (passion.wordsPerMsg / avgWpm).toFixed(1) + '×', statLabel: 'more words', evidence: `${Math.round(passion.wordsPerMsg)} words per message on this topic, compared with ${Math.round(avgWpm)} overall.` });
+        stat: (passion.wordsPerMsg / avgWpm).toFixed(1) + '×', statLabel: 'more words', qf: { topic: passion.id }, topicId: passion.id, evidence: `${Math.round(passion.wordsPerMsg)} words per message on this topic, compared with ${Math.round(avgWpm)} overall.` });
     }
 
     // Curiosity
@@ -155,6 +155,39 @@
       out.push({ icon: 'question', title: 'You lead with questions',
         body: `${pct(q)} of your messages are questions. You'd rather understand something than pretend to. That kind of curiosity compounds over time.`,
         stat: pct(q), statLabel: 'questions', evidence: `${T.questions} of ${n} messages were questions.` });
+    }
+
+    // Streak: the longest run of days in a row you came back to think
+    if (T.streak >= 4) {
+      out.push({ icon: 'bolt', title: `You showed up ${T.streak} days in a row`,
+        body: `Your longest streak was ${T.streak} straight days of working something through, ending ${T.streakEnd ? T.streakEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : 'this year'}. Streaks like that usually line up with a deadline, a big decision, or a season of change.`,
+        stat: T.streak + ' days', statLabel: 'longest streak', evidence: `${T.activeDays} active days in total; the longest unbroken run was ${T.streak} days.` });
+    }
+
+    // Marathon: the single conversation you stayed in longest
+    const marathon = a.conversations.slice().sort((x, y) => y.minutes - x.minutes)[0];
+    if (marathon && marathon.minutes >= 8 && marathon.title) {
+      out.push({ icon: 'timer', title: `Your longest conversation: "${marathon.title}"`,
+        body: `You stayed with this one for about ${Math.round(marathon.minutes)} minutes across ${marathon.userMessages} messages. The conversations we stay in longest are usually the ones that matter most, or the ones we couldn't put down until they made sense.`,
+        stat: Math.round(marathon.minutes) + ' min', statLabel: 'one conversation', qf: { conv: marathon }, evidence: `${marathon.userMessages} of your messages and an estimated ${Math.round(marathon.minutes)} minutes of reading and writing.` });
+    }
+
+    // What you think about after dark vs during the day
+    if (timed > 40) {
+      const night = {};
+      a.conversations.forEach((c) => {
+        if (!c.time || c.dominant === 'other') return;
+        const h = c.time.getHours();
+        if (h >= 22 || h < 4) night[c.dominant] = (night[c.dominant] || 0) + 1;
+      });
+      const nightTop = Object.entries(night).sort((x, y) => y[1] - x[1])[0];
+      const nightTotal = Object.values(night).reduce((x, y) => x + y, 0);
+      if (nightTop && nightTotal >= 5 && nightTop[1] / nightTotal >= 0.3) {
+        const NT = root.ReflectAnalyzer.TOPIC_BY_ID[nightTop[0]];
+        out.push({ icon: 'stars', title: `After dark, your mind goes to ${lower(NT.label)}`,
+          body: `${pct(nightTop[1] / nightTotal)} of your late-night conversations were about ${lower(NT.label)}. What we think about when the day is quiet often shows what we haven't finished processing.`,
+          stat: pct(nightTop[1] / nightTotal), statLabel: 'of late nights', qf: { topic: NT.id, hours: [22, 23, 0, 1, 2, 3] }, topicId: NT.id, evidence: `${nightTop[1]} of ${nightTotal} conversations started between 10 PM and 4 AM were mainly about ${lower(NT.label)}.` });
+      }
     }
 
     // Memory vs behaviour
@@ -172,7 +205,7 @@
       }
     }
 
-    return out.map((p) => ({ ...p, id: 'p-' + p.icon + '-' + slug(p.title), ...(PATTERN_META[p.icon] || {}) }));
+    return out.map((p) => ({ ...p, id: 'p-' + p.icon + '-' + slug(p.title), ...(PATTERN_META[p.icon] || {}), depth: PATTERN_DEPTH[p.icon] || [] }));
   }
 
   // Reflect-first prompt (guess before you look) and a question to sit with, per kind of pattern.
@@ -189,7 +222,29 @@
     thread: { guess: 'Which topic do you think you came back to most?', question: 'Why do you think this one keeps coming back?' },
     flame: { guess: 'Which topic do you think you write the most about?', question: 'What would it look like to give this more of your time?' },
     question: { guess: 'Do you think you mostly ask, or mostly tell?', question: 'What question are you carrying into next year?' },
+    bolt: { guess: 'What do you think your longest streak of days in a row was?', question: 'What was going on in your life during that streak?' },
+    timer: { guess: 'Which conversation do you think you spent the longest on?', question: 'Did that conversation change what you did next?' },
+    stars: { guess: 'What do you think you think about most late at night?', question: 'What would it take to settle this during the day?' },
     mirror: { guess: 'How do you think your AI would describe you?', question: 'Which side of you do you want people to see more?' },
+  };
+
+  // A longer read for each pattern's own page: what it can mean, and one thing to try.
+  const PATTERN_DEPTH = {
+    moon: ['Late-night thinking is often where unfinished feelings and big plans surface, because the day finally gets quiet.', 'Try capturing the thought in one line and deciding on it the next morning, when you have more energy to act.'],
+    sun: ['Morning thinkers tend to plan before reacting. You set the agenda instead of letting the day set it for you.', 'Protect your first hour: keep it for the work only you can do.'],
+    clock: ['Your attention has a rhythm. Knowing your peak lets you put hard thinking where it is easiest.', 'Move one demanding task a week into your peak hour and see if it goes faster.'],
+    calendar: ['The day you reach out most is often the day pressure collects. It is a natural checkpoint.', 'Use that day for a 10-minute review: what is on your mind, and what is one thing you can close?'],
+    compass: ['Asking "should I?" is often less about not knowing and more about wanting permission. Most of the time your first answer was already sound.', 'Before you ask, write your own answer first. Compare it with what you get back. Keep score for a month.'],
+    sparkle: ['High standards are why your work is good. They can also quietly delay things that are already ready.', 'Set a two-draft limit for low-stakes work, and notice whether anyone can tell the difference.'],
+    people: ['A lot of your thinking is in service of others: your team, your friends, your family. That is how leaders think before they hold the title.', 'Make sure the care flows both ways. Name one person who shows up for you, and let them.'],
+    heart: ['Gratitude toward something that cannot notice it is a habit, not a strategy. It says something real about your defaults.', 'Pass one of those thank-yous to a person this week.'],
+    thread: ['When a topic shows up month after month, it is rarely a coincidence. It is usually something you care about more than you say out loud.', 'Ask yourself what you would do with this if no one was watching or grading it.'],
+    flame: ['You write more when you care more. Message length is one of the most honest signals of interest.', 'Give this topic a regular slot in your week, even 30 minutes, and see where it goes.'],
+    question: ['Leading with questions means you would rather understand than pretend. That compounds over a career.', 'Keep a running list of the best questions you asked this year. It is a map of how you think.'],
+    bolt: ['Streaks tend to cluster around transitions: applications, deadlines, launches, or hard weeks.', 'Look at what was happening during the streak. It might be worth repeating, or worth preparing for next time.'],
+    timer: ['The longest conversations are usually where you were really working something out, not just asking for an answer.', 'Revisit it: is the thing you were figuring out settled now, or still open?'],
+    stars: ['Late-night topics are often the ones still waiting for a decision.', 'Give it a daytime slot this week and see whether it still feels as heavy.'],
+    mirror: ['Your AI remembers the facts you told it. Your conversations show what you actually spent time on. The gap between the two is interesting.', 'Update how you describe yourself to include the side of you that is growing.'],
   };
 
   function slug(s) {
@@ -216,22 +271,22 @@
       const span = `${monthName(h.early[0])}–${monthName(h.early[h.early.length - 1])} vs. ${monthName(h.late[0])}–${monthName(h.late[h.late.length - 1])}`;
 
       if (worryE > 0 && worryL < worryE * 0.85) {
-        out.cards.push({ kind: 'up', title: 'You got steadier', before: pct(worryE), after: pct(worryL), unit: 'of messages carried worry',
+        out.cards.push({ kind: 'up', title: 'You got steadier', signal: 'worry', before: pct(worryE), after: pct(worryL), unit: 'of messages carried worry',
           body: `Words like "stressed," "overwhelmed," and "stuck" showed up less as the year went on (${span}). Life probably didn't get easier. You got better at carrying it.` });
       } else if (worryL > worryE * 1.15 && worryL > 0.05) {
-        out.cards.push({ kind: 'care', title: 'You carried more this year, and kept going', before: pct(worryE), after: pct(worryL), unit: 'of messages carried worry',
+        out.cards.push({ kind: 'care', title: 'You carried more this year, and kept going', signal: 'worry', before: pct(worryE), after: pct(worryL), unit: 'of messages carried worry',
           body: `Worry showed up more in the second half of the year. That usually means you took on bigger things. It's also a signal to build in more rest. Pressure is easier to carry with support around you.` });
       }
       if (agencyL > agencyE * 1.15 && agencyL > 0.02) {
-        out.cards.push({ kind: 'up', title: 'You shifted from wondering to doing', before: pct(agencyE), after: pct(agencyL), unit: 'of messages were action statements',
+        out.cards.push({ kind: 'up', title: 'You shifted from wondering to doing', signal: 'agency', before: pct(agencyE), after: pct(agencyL), unit: 'of messages were action statements',
           body: `"I want to," "I'm going to," and "I decided" became more common in how you talk. Your questions turned into plans, and your plans turned into moves.` });
       }
       if (doubtE > 0 && doubtL < doubtE * 0.85) {
-        out.cards.push({ kind: 'up', title: 'You started trusting yourself more', before: pct(doubtE), after: pct(doubtL), unit: 'of messages asked for reassurance',
+        out.cards.push({ kind: 'up', title: 'You started trusting yourself more', signal: 'doubt', before: pct(doubtE), after: pct(doubtL), unit: 'of messages asked for reassurance',
           body: `You asked "should I?" and "is it okay?" less often over the year. You're becoming someone who decides, not just someone who asks.` });
       }
       if (hopeL > hopeE * 1.15 && hopeL > 0.02) {
-        out.cards.push({ kind: 'up', title: 'More of your messages sound hopeful', before: pct(hopeE), after: pct(hopeL), unit: 'of messages were hopeful',
+        out.cards.push({ kind: 'up', title: 'More of your messages sound hopeful', signal: 'hope', before: pct(hopeE), after: pct(hopeL), unit: 'of messages were hopeful',
           body: `"Excited," "proud," "finally," "accepted." Your vocabulary got brighter. Those are things that actually happened to you, so give yourself credit for them.` });
       }
       if (wordsE && wordsL > wordsE * 1.2) {
@@ -240,7 +295,7 @@
       }
       const rise = out.shifts.rising[0];
       if (rise) {
-        out.cards.push({ kind: 'up', title: `${rise.topic.label} moved to the center`, before: pct(rise.early), after: pct(rise.late), unit: 'of your thinking time',
+        out.cards.push({ kind: 'up', title: `${rise.topic.label} moved to the center`, topicId: rise.topic.id, before: pct(rise.early), after: pct(rise.late), unit: 'of your thinking time',
           body: `This grew more than any other part of your life this year. Where your attention goes, your life follows.` });
       }
     }
@@ -251,7 +306,14 @@
       const ids = a.topics.map((t) => t.id).filter((id) => m[id]);
       ids.sort((x, y) => m[y] - m[x]);
       const best = m._titles.slice().sort((x, y) => y.minutes - x.minutes)[0];
-      out.chapters.push({ key: k, month: monthName(k).slice(0, 3), year: k.slice(0, 4), topic: ids[0] || 'other', title: best ? best.title : '', minutes: m._minutes });
+      const seenT = new Set();
+      const convs = m._titles.slice().sort((x, y) => y.minutes - x.minutes)
+        .filter((c) => c.title && !/^(new chat|untitled|new conversation)$/i.test(c.title) && !seenT.has(c.title.toLowerCase()) && seenT.add(c.title.toLowerCase()))
+        .slice(0, 4).map((c) => c.title);
+      const mn = Math.max(1, m._messages);
+      out.chapters.push({ key: k, month: monthName(k).slice(0, 3), year: k.slice(0, 4), topic: ids[0] || 'other', title: best ? best.title : '', minutes: m._minutes,
+        topics: ids.slice(0, 3).map((id) => ({ id, label: root.ReflectAnalyzer.TOPIC_BY_ID[id].label, minutes: m[id] })),
+        convs, count: m._titles.length, messages: m._messages, hope: m._hope / mn, worry: m._worry / mn, agency: m._agency / mn, words: m._words_top || [] });
     });
 
     // Then vs. now: the conversations that defined each half, and the words that grew or faded.
@@ -277,10 +339,20 @@
     }
 
     if (!out.cards.length) {
-      out.cards.push({ kind: 'up', title: 'You kept showing up', before: '', after: a.totals.activeDays + ' days', unit: 'you made time to think',
+      out.cards.push({ kind: 'up', title: 'You kept showing up', id: 'g-showing-up', before: '', after: a.totals.activeDays + ' days', unit: 'you made time to think',
         body: `Reflection only works if you keep at it, and you did. Each of those days was a choice to work something out instead of ignoring it.` });
     }
-    out.cards.forEach((c) => (c.question = c.kind === 'care' ? 'Who could help you carry some of this?' : 'What helped this change happen?'));
+    out.cards.forEach((c) => {
+      c.question = c.kind === 'care' ? 'Who could help you carry some of this?' : 'What helped this change happen?';
+      c.id = c.id || 'g-' + slug(c.title);
+    });
+    if (h) {
+      const rate2 = (keys, f) => rate(sumMonths(a, keys, f), sumMonths(a, keys, '_messages'));
+      out.halves = {
+        early: { label: out.thenNow ? out.thenNow.thenLabel : '', worry: rate2(h.early, '_worry'), hope: rate2(h.early, '_hope'), agency: rate2(h.early, '_agency'), doubt: rate2(h.early, '_doubt'), words: rate2(h.early, '_words'), messages: sumMonths(a, h.early, '_messages'), hours: sumMonths(a, h.early, '_minutes') / 60 },
+        late: { label: out.thenNow ? out.thenNow.nowLabel : '', worry: rate2(h.late, '_worry'), hope: rate2(h.late, '_hope'), agency: rate2(h.late, '_agency'), doubt: rate2(h.late, '_doubt'), words: rate2(h.late, '_words'), messages: sumMonths(a, h.late, '_messages'), hours: sumMonths(a, h.late, '_minutes') / 60 },
+      };
+    }
     return out;
   }
 
@@ -366,10 +438,24 @@
       why: 'Better sleep makes almost everything else easier.',
       how: 'Charge your phone across the room. Use a $10 alarm clock. Most people notice the difference within a week.' });
 
+    const EXTRA = {
+      'Write it down, then go to bed': { qf: { hours: [22, 23, 0, 1, 2, 3] }, steps: ['Make a note titled "Tomorrow\'s brain"', 'Pin it to your phone\'s home screen', 'At 11 PM, one line in the note, then lights out'], checkin: 'Did a late-night thought wait until morning?' },
+      'Set a 10-minute worry window': { qf: { signal: 'worry' }, steps: ['Pick a time and set a daily alarm', 'List every worry, then one thing you control for each', 'Outside the window: "not now, it\'s on the list"'], checkin: 'Which worry felt smaller once it was written down?' },
+      'Use the 10-minute decision rule': { qf: { signal: 'doubt' }, steps: ['Write the decision in one line', 'Write your gut answer before asking anyone', 'Go with it unless you find a real reason not to'], checkin: 'What did you decide on your own today?' },
+      'Allow yourself two drafts': { qf: { signal: 'polish' }, steps: ['Draft once, without editing', 'Do one polish pass', 'Send it, and note whether anyone noticed'], checkin: 'What did you ship at "good enough"?' },
+      'Walk while you think': { steps: ['Pick a problem you are stuck on', 'Take it on a 15-minute walk', 'Leave a voice note with what you figured out'], checkin: 'What came to you on the walk?' },
+      'Send one "thinking of you" text a day': { steps: ['Write down 7 people you miss', 'Text one before opening any other app', 'Keep it to two lines, no reply needed'], checkin: 'Who did you reach out to today?' },
+      'Automate one money move': { steps: ['Pick an amount, even $10', 'Set the transfer for payday', 'Name the savings goal so it means something'], checkin: 'Did it run, and how does it feel?' },
+      'Keep a running "brag doc"': { steps: ['Make a doc called "Wins"', 'Set a Friday reminder', 'Write 3 bullets: did, solved, learned'], checkin: 'What is one win from today worth writing down?' },
+      'Plan tomorrow tonight, in 3 lines': { steps: ['Keep a small notepad by your bed or desk', 'Write one must-do, one should-do, one want-to', 'Close the planner and stop there'], checkin: 'Did the must-do happen?' },
+      'Block one hour that\'s just for you': { qf: { signal: 'others' }, steps: ['Choose something you enjoy', 'Put a recurring hour on your calendar', 'Decline anything that tries to take it'], checkin: 'What did you do with your hour?' },
+      'Ask a better question, once a week': { steps: ['Ask: "Based on what I\'ve told you, what am I not seeing?"', 'Read the answer once, slowly', 'Write down one thing that surprised you'], checkin: 'What surprised you?' },
+      'Phone out of the bedroom': { steps: ['Pick a charging spot outside the bedroom', 'Use a cheap alarm clock', 'Read or stretch instead for 10 minutes'], checkin: 'How did you sleep?' },
+    };
     return wins
       .sort((x, y) => y.priority - x.priority)
       .slice(0, 6)
-      .map((w) => ({ ...w, id: 'w-' + slug(w.title) }));
+      .map((w) => ({ ...w, ...(EXTRA[w.title] || { steps: [], checkin: 'How did it go today?' }), id: 'w-' + slug(w.title) }));
   }
 
   // ---------------- Next year: focus areas ----------------
@@ -398,8 +484,13 @@
       other: ['Follow your curiosity on purpose', 'Pick one thing to go deep on', 'Make something from it', 'Share what you learned'],
     };
 
+    const coreShift = g.shifts.rising.find((x) => x.topic.id === core.id);
     areas.push({ kind: 'Double down', title: `Grow into the ${core.identity.toLowerCase()} you're becoming`, topic: core,
       why: `${core.label} is where your momentum is. Give it structure so it turns into results you can see by next December.`,
+      evidence: coreShift ? `${core.label} grew from ${pct(coreShift.early)} to ${pct(coreShift.late)} of your thinking time, more than anything else.` : `${core.label} took ${pct(share(core.id))} of your thinking time this year.`,
+      metric: `By next December you can point to one finished thing in ${lower(core.label)} and explain what you learned from it.`,
+      risk: 'Momentum can turn into overcommitment. Pick one project, not five.',
+      question: `What would make ${lower(core.label)} feel like yours next year, not just something you are good at?`,
       quarters: PLAYBOOK[core.id] || PLAYBOOK.other });
 
     // Balance: the most under-fed life pillar
@@ -408,6 +499,10 @@
     const NT = a.topics.find((t) => t.id === neglected) || root.ReflectAnalyzer.TOPIC_BY_ID[neglected];
     areas.push({ kind: 'Rebalance', title: `Make room for ${lower(NT.label)}`, topic: NT,
       why: `It got only ${pct(share(neglected))} of your thinking this year. You don't need a new hobby. Small, steady attention here will help everything else you're doing.`,
+      evidence: `${NT.label} took ${pct(share(neglected))} of your thinking time, the least of the four life basics (health, people, mind, money).`,
+      metric: `By next December ${lower(NT.label)} has a regular, protected place in your week, even if it is small.`,
+      risk: 'This area is easy to skip when things get busy. Tie it to something you already do every day.',
+      question: `What would one more hour a week on ${lower(NT.label)} give back to the rest of your life?`,
       quarters: PLAYBOOK[neglected] });
 
     // Stretch: a personal pattern to grow past
@@ -416,7 +511,12 @@
     else if (S.polish / n >= 0.07) stretch = { title: 'Ship before it\'s perfect', why: 'Your standards are high. This year, let people see your work earlier.', quarters: ['Share one work-in-progress a month', 'Set a two-draft limit', 'Launch something at about 80%', 'Count how much more you got done'] };
     else if (S.worry / n >= 0.07) stretch = { title: 'Build your calm toolkit', why: 'You carry a lot. This year, build habits that make it lighter.', quarters: ['Start the 10-minute worry window', 'Find one person you can vent to', 'Learn box breathing and use it', 'Notice which worries never came true'] };
     else stretch = { title: 'Say it out loud', why: 'You do a lot of thinking privately. This year, share more of it with people.', quarters: ['Share one idea a month with someone you trust', 'Post one reflection publicly', 'Give a short talk or lead one discussion', 'Write your year-in-review and share it'] };
-    areas.push({ kind: 'Stretch', topic: null, ...stretch });
+    const stretchEv = S.doubt / n >= 0.06 ? `${S.doubt} of your messages asked for reassurance.` : S.polish / n >= 0.07 ? `${S.polish} of your messages asked for another rewrite.` : S.worry / n >= 0.07 ? `${S.worry} of your messages carried worry.` : 'Most of your thinking this year happened in private conversations.';
+    const stretchSig = S.doubt / n >= 0.06 ? 'doubt' : S.polish / n >= 0.07 ? 'polish' : S.worry / n >= 0.07 ? 'worry' : null;
+    areas.push({ kind: 'Stretch', topic: null, signal: stretchSig, evidence: stretchEv,
+      metric: 'By next December you can name three moments where you did the stretch and it turned out fine.',
+      risk: 'Stretches feel uncomfortable on purpose. Start with low-stakes moments.',
+      question: 'What is the smallest version of this you could try this month?', ...stretch });
 
     return areas;
   }
@@ -461,16 +561,54 @@
     ];
   }
 
+  // Reflective questions generated from your own numbers. Each one says why it is being asked.
+  function reflectiveQuestions(a, g, b, patterns) {
+    const Q = [];
+    const add = (group, q, because, qf) => Q.push({ id: 'q-' + slug(q), group, q, because, qf });
+    const S = a.signals;
+    const n = Math.max(1, a.totals.userMessages);
+    const real = a.topics.filter((t) => t.id !== 'other');
+    const top = real[0];
+    if (top) add('Looking back', `What did ${lower(top.label)} give you this year that you could not have gotten any other way?`, `It took about ${Math.round(top.minutes / 60)} hours, more than any other topic.`, { topic: top.id });
+    const biggest = g.chapters.slice().sort((x, y) => y.minutes - x.minutes)[0];
+    if (biggest) add('Looking back', `What was happening in your life in ${monthName(biggest.key)}?`, `It was your busiest month: about ${Math.round(biggest.minutes / 60)} hours across ${biggest.count} conversations, mostly "${biggest.title}".`, { month: biggest.key });
+    const marathon = a.conversations.slice().sort((x, y) => y.minutes - x.minutes)[0];
+    if (marathon && marathon.title) add('Looking back', `Is "${marathon.title}" settled now, or still open?`, `It was your longest conversation, about ${Math.round(marathon.minutes)} minutes.`, { conv: marathon });
+    const care = g.cards.find((c) => c.signal === 'worry');
+    if (care && care.kind === 'up') add('Growth', 'Worry showed up less as the year went on. What changed: you, or your circumstances?', `Worried language went from ${care.before} to ${care.after} of your messages.`, { signal: 'worry', half: 'early' });
+    else if (care) add('Growth', 'What has felt heaviest lately, and who knows about it?', `Worried language went from ${care.before} to ${care.after} of your messages.`, { signal: 'worry', half: 'late' });
+    if (S.doubt / n >= 0.04) add('Patterns', 'Which decision this year do you wish you had trusted yourself on sooner?', `${S.doubt} of your messages asked for reassurance, like "should I" or "is it okay".`, { signal: 'doubt' });
+    if (S.others / n >= 0.03) add('Patterns', 'Who did you show up for most this year, and who showed up for you?', `${S.others} of your messages were about your team, friends, family or members.`, { signal: 'others' });
+    if (S.polish / n >= 0.05) add('Patterns', 'Where is "good enough" actually good enough?', `${S.polish} of your messages asked for another rewrite or polish.`, { signal: 'polish' });
+    const rw = a.words && a.words.rising[0];
+    if (rw) add('Growth', `"${rw.w}" became part of your vocabulary this year. What does it stand for in your life now?`, `You used it in ${rw.early} conversations early in the year and ${rw.late} later.`, { word: rw.w });
+    const fw = a.words && a.words.fading[0];
+    if (fw) add('Growth', `You stopped saying "${fw.w}" as much. What did you let go of?`, `It went from ${fw.early} conversations early in the year to ${fw.late} later.`, { word: fw.w });
+    const rise = g.shifts.rising[0];
+    if (rise) add('Looking ahead', `Where do you want ${lower(rise.topic.label)} to be a year from now?`, `It grew from ${pct(rise.early)} to ${pct(rise.late)} of your thinking time.`, { topic: rise.topic.id, half: 'late' });
+    const fade = g.shifts.fading[0];
+    if (fade) add('Growth', `${fade.topic.label} took up less room this year. Did you choose that?`, `It went from ${pct(fade.early)} to ${pct(fade.late)} of your thinking time.`, { topic: fade.topic.id, half: 'early' });
+    const timed = a.hours.reduce((x, y) => x + y, 0) || 1;
+    const late = [22, 23, 0, 1, 2, 3].reduce((x, h) => x + a.hours[h], 0) / timed;
+    if (late >= 0.15) add('Patterns', 'What keeps you up thinking, and could it wait until morning?', `${pct(late)} of your messages were sent between 10 PM and 4 AM.`, { hours: [22, 23, 0, 1, 2, 3] });
+    add('Looking ahead', `If you are becoming "${b.name}", what is one thing that person would stop doing?`, 'Based on the traits that showed up most across your year.', null);
+    add('Looking ahead', 'What is one question you hope to stop asking by next December?', `You asked ${a.totals.questions.toLocaleString()} questions this year.`, null);
+    add('Looking ahead', 'What do you want next year\'s reflection to say about you?', 'A year from now you can run your new exports through Reflect and compare.', null);
+    return Q;
+  }
+
   function buildReport(a) {
     const g = growth(a);
     const b = becoming(a, g);
     const wins = quickWins(a);
     const areas = focusAreas(a, g, b);
+    const patterns = hiddenPatterns(a);
     return {
       analysis: a,
+      questions: reflectiveQuestions(a, g, b, patterns),
       support: supportNote(a, g),
       prompts: reflectionPrompts(a, b),
-      patterns: hiddenPatterns(a),
+      patterns,
       growth: g,
       becoming: b,
       wins,
